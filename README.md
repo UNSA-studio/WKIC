@@ -2,7 +2,7 @@
 
 原 Windows Keyboard Integrity Check 的 WinUI 3 迁移与扩展。项目、命名空间和主程序已更名为 **WinTP**；应用版本仍为 **1.0.0**，未升级版本号。
 
-WinTP 将键盘完整性检测，以及 CPU、GPU 计算、2D 和 3D 短时测试集中在同一原生 **WinUI 3 / Windows App SDK** 界面里。不是 WinForms 换皮，不调用其它跑分软件的界面。窗口、导航和键盘图采用 C# 创建 Microsoft.UI.Xaml 原生控件，应用主题资源保留为 XAML；不依赖旧 WinForms 布局或手工 DPI 缩放。
+WinTP 将键盘完整性检测，以及 CPU、GPU 计算、2D 和 3D 短时测试集中在同一原生 **WinUI 3 / Windows App SDK** 界面里。不是 WinForms 换皮，不调用其它跑分软件的界面。窗口、导航和键盘图采用 C# 创建 Microsoft.UI.Xaml 原生控件，应用主题资源在启动时显式加载 Theme.xaml；不依赖旧 WinForms 布局或手工 DPI 缩放。
 
 开发者：UNSA-studio · 联系：UNSA-studio@outlook.com
 
@@ -108,7 +108,7 @@ CI 按顺序执行：
 ## 主要目录
 
 ```text
-App.xaml / MainWindow.cs    WinUI 3 资源与 C# 原生控件布局
+App.cs / MainWindow.cs    WinUI 3 资源与 C# 原生控件布局
 Benchmarks/                性能测试界面、P/Invoke、结果与报告
 native/                    D3D11、上游改编与原样 LZ4 源码
 Core/                      键盘状态机与独立钩子线程

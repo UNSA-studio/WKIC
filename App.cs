@@ -1,4 +1,6 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
 
 namespace WinTP;
 
@@ -12,7 +14,12 @@ public partial class App : Application
             Directory.CreateDirectory(Program.SmokeDirectory);
             File.AppendAllText(Path.Combine(Program.SmokeDirectory, "xaml-resources.txt"), args.Message + "\n");
         };
-        InitializeComponent();
+        Resources = new ResourceDictionary();
+        Resources.MergedDictionaries.Add(new XamlControlsResources());
+        var styles = (ResourceDictionary)XamlReader.Load(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Theme.xaml")));
+        Resources.MergedDictionaries.Add(styles);
+        if (!Resources.ContainsKey("SurfaceStyle") || !Resources.ContainsKey("WindowSurfaceStyle"))
+            throw new InvalidOperationException("WinTP theme dictionary was not loaded.");
         UnhandledException += (_, e) =>
         {
             _window?.ReleaseKeyboard();
