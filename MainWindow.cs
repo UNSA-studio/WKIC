@@ -31,7 +31,8 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
-        InitializeComponent();
+        Root = new Grid();
+        Content = Root;
         Title = Program.AppTitle;
         BuildShell();
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);

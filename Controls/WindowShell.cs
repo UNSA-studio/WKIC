@@ -6,6 +6,7 @@ namespace WinTP;
 
 public sealed partial class MainWindow
 {
+    private Grid Root;
     private NavigationView Nav;
     private NavigationViewItem BenchItem, WelcomeItem, InventoryItem, TestItem, ResultsItem;
     private TextBlock Heading;

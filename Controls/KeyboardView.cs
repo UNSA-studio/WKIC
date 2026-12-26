@@ -9,6 +9,8 @@ namespace WinTP.Controls;
 
 public sealed partial class KeyboardView : UserControl
 {
+    private readonly Canvas Board = new() { Width = 1012, Height = 300, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+    private readonly ScrollViewer Viewport;
     private readonly Dictionary<int, Button> _buttons = new();
     private readonly Dictionary<int, TextBlock> _labels = new();
     private readonly Dictionary<int, string> _visual = new();
@@ -25,7 +27,13 @@ public sealed partial class KeyboardView : UserControl
 
     public KeyboardView()
     {
-        InitializeComponent();
+        Viewport = new ScrollViewer
+        {
+            Content = Board, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalScrollMode = ScrollMode.Enabled,
+            VerticalScrollMode = ScrollMode.Disabled, ZoomMode = ZoomMode.Disabled
+        };
+        Content = Viewport;
         foreach (var def in KeyboardLayout.Keys)
         {
             var label = new TextBlock { Text = def.Label, FontSize = def.Label.Length > 4 ? 10 : 12,

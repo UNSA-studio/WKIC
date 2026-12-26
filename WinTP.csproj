@@ -44,9 +44,7 @@
   </ItemGroup>
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml" />
-    <Page Include="MainWindow.xaml" />
-    <Page Include="Controls\KeyboardView.xaml" />
-    <Compile Include="Program.cs;App.xaml.cs;MainWindow.xaml.cs;Benchmarks\**\*.cs;Core\**\*.cs;Controls\**\*.cs;Services\**\*.cs" />
+    <Compile Include="Program.cs;App.xaml.cs;MainWindow.cs;Benchmarks\**\*.cs;Core\**\*.cs;Controls\**\*.cs;Services\**\*.cs" />
     <Compile Include="src\DeviceInfo.cs;src\KeyboardLayout.cs;src\NativeMethods.cs" />
     <Content Include="assets\app.ico;assets\app_256.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
