@@ -250,7 +250,11 @@ public sealed partial class MainWindow
         var running = RunSelectedAsync(3000);
         _benchmarkRun?.Cancel();
         await running;
-        if (_benchmarkRun != null || !_runButton.IsEnabled || _outcomes.Values.Any(v => v != "已取消")) throw new InvalidOperationException("取消测试失败");
+        var pendingAfterCancel = _outcomes.Where(pair => pair.Value is "等待中" or "测试中…").Select(pair => pair.Key.ToString()).ToArray();
+        File.WriteAllText(Path.Combine(Program.SmokeDirectory, "cancel-debug.txt"),
+            $"benchmarkRunNull={_benchmarkRun == null}\nrunButtonEnabled={_runButton.IsEnabled}\npending={string.Join(',', pendingAfterCancel)}\noutcomes={string.Join(";", _outcomes.Select(pair => $"{pair.Key}={pair.Value}"))}\n");
+        if (_benchmarkRun != null || !_runButton.IsEnabled || pendingAfterCancel.Length != 0)
+            throw new InvalidOperationException("取消测试后仍有性能任务运行：" + string.Join(',', pendingAfterCancel));
         _measurements.Clear(); _outcomes.Clear();
         foreach (var result in previous) { _measurements.Add(result.Work.Kind, result); _outcomes.Add(result.Work.Kind, result.Score); }
     }
