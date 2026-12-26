@@ -32,6 +32,10 @@ public sealed class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Program.TraceStartup("Populate post-launch resource fallbacks");
+        Resources["ControlCornerRadius"] = new CornerRadius(4);
+        Resources["ButtonCornerRadius"] = new CornerRadius(4);
+        Resources["TextControlCornerRadius"] = new CornerRadius(4);
+        Resources["OverlayCornerRadius"] = new CornerRadius(8);
         var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         foreach (var key in new[]
         {
