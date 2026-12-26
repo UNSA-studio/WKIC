@@ -14,6 +14,20 @@ public partial class App : Application, IXamlMetadataProvider
     public XmlnsDefinition[] GetXmlnsDefinitions() => Metadata.GetXmlnsDefinitions();
     public App()
     {
+        UnhandledException += (_, e) =>
+        {
+            _window?.ReleaseKeyboard();
+            e.Handled = true;
+            if (Program.SmokeMode)
+            {
+                Directory.CreateDirectory(Program.SmokeDirectory);
+                File.WriteAllText(Path.Combine(Program.SmokeDirectory, "ui-error.txt"), e.Exception.ToString());
+                Environment.Exit(3);
+            }
+            Program.ShowError("界面发生错误，键盘接管已解除：\n" + e.Message);
+            if (_window == null) Environment.Exit(3);
+            _window.Close();
+        };
         if (Program.SmokeMode) DebugSettings.XamlResourceReferenceFailed += (_, args) =>
         {
             Directory.CreateDirectory(Program.SmokeDirectory);
@@ -29,20 +43,7 @@ public partial class App : Application, IXamlMetadataProvider
         Program.TraceStartup("Project theme parsed");
         if (!Resources.ContainsKey("SurfaceStyle") || !Resources.ContainsKey("WindowSurfaceStyle"))
             throw new InvalidOperationException("WinTP theme dictionary was not loaded.");
-        UnhandledException += (_, e) =>
-        {
-            _window?.ReleaseKeyboard();
-            e.Handled = true;
-            if (Program.SmokeMode)
-            {
-                Directory.CreateDirectory(Program.SmokeDirectory);
-                File.WriteAllText(Path.Combine(Program.SmokeDirectory, "ui-error.txt"), e.Exception.ToString());
-                Environment.Exit(3);
-            }
-            Program.ShowError("界面发生错误，键盘接管已解除：\n" + e.Message);
-            if (_window == null) Environment.Exit(3);
-            _window.Close();
-        };
+
     }
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
