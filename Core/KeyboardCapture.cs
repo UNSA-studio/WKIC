@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-namespace WinKbdCheck;
+namespace WinTP;
 
 /// <summary>Dedicated hook message loop; no XAML, disk I/O or WMI in the callback.</summary>
 internal sealed class KeyboardCapture : IDisposable
@@ -28,7 +28,7 @@ internal sealed class KeyboardCapture : IDisposable
     public void Install()
     {
         if (_thread != null) return;
-        _thread = new Thread(Run) { IsBackground = true, Name = "WKIC keyboard hook" };
+        _thread = new Thread(Run) { IsBackground = true, Name = "WinTP keyboard hook" };
         _thread.Start();
         if (!_ready.Wait(5000)) throw new TimeoutException("键盘钩子启动超时。");
         if (_failure != null) throw _failure;

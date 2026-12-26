@@ -1,4 +1,4 @@
-using WinKbdCheck;
+using WinTP;
 
 int passed = 0;
 void Check(bool value, string name) { if (!value) throw new Exception("FAILED: " + name); passed++; Console.WriteLine("PASS: " + name); }
@@ -53,4 +53,9 @@ Check(!session.Running && session.Responded == 104, "all 104 press/release cycle
 session.Start(); Check(session.Responded == 0 && session.Skipped == 0, "reset clears all result state");
 session.Handle(Input(0x41, 0x1E, true)); session.Stop("manual");
 Check(session.Keys.First(k => k.Def.Vk == 0x41).Result == KeyResult.ReleaseMissing, "finish never fabricates release");
+session.Start(true);
+session.Handle(Input(0x61, 0x4f, true)); session.Handle(Input(0x61, 0x4f, false));
+Check(session.Required == 87 && session.Responded == 0, "excluded keys do not change the TKL denominator");
+session.Start(); session.Handle(Input(0x1B, 1, true)); session.Start();
+Check(session.Running && !session.Target.IsDown && session.Target.DownCount == 0 && session.Ended == default, "restart during a held key clears the old session");
 Console.WriteLine($"All {passed} regression checks passed.");

@@ -7,7 +7,7 @@ using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32;
 
-namespace WinKbdCheck
+namespace WinTP
 {
     /// <summary>检测过程中收集到的一条"步骤日志"。</summary>
     internal sealed class TimelineEntry

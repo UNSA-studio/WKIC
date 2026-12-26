@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace WinKbdCheck
+namespace WinTP
 {
     /// <summary>单个按键的定义。坐标使用"键位单位"（1 单位 = 标准键宽）。</summary>
     internal sealed class KeyDef

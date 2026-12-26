@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 
-namespace WinKbdCheck.Controls;
+namespace WinTP.Controls;
 
 public sealed partial class KeyboardView : UserControl
 {
@@ -40,10 +40,9 @@ public sealed partial class KeyboardView : UserControl
             _labels[def.Id] = label;
             Board.Children.Add(button);
         }
-        SizeChanged += (_, _) => ArrangeKeys();
+        SizeChanged += (_, e) => { if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) > .5) ArrangeKeys(); };
         Loaded += (_, _) => ArrangeKeys();
         ActualThemeChanged += (_, _) => RefreshColors();
-        _settings.ColorValuesChanged += OnAccentChanged;
         Unloaded += (_, _) => _settings.ColorValuesChanged -= OnAccentChanged;
         Loaded += (_, _) => { _settings.ColorValuesChanged -= OnAccentChanged; _settings.ColorValuesChanged += OnAccentChanged; };
     }
@@ -89,6 +88,12 @@ public sealed partial class KeyboardView : UserControl
 
     internal void Render(int guideId, bool phase)
     {
+        if (guideId != _guide && !_result && _buttons.TryGetValue(guideId, out var target))
+        {
+            var x = Canvas.GetLeft(target);
+            if (x < Viewport.HorizontalOffset || x + target.Width > Viewport.HorizontalOffset + Viewport.ViewportWidth)
+                Viewport.ChangeView(Math.Max(0, x - Viewport.ViewportWidth / 2), null, null, true);
+        }
         _guide = guideId;
         _phase = phase;
         if (_records == null) return;

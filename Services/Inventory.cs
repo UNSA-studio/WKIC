@@ -1,7 +1,7 @@
 using System.Management;
 using System.Text;
 
-namespace WinKbdCheck;
+namespace WinTP;
 
 internal sealed class Inventory
 {

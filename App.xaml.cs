@@ -1,12 +1,17 @@
 using Microsoft.UI.Xaml;
 
-namespace WinKbdCheck;
+namespace WinTP;
 
 public partial class App : Application
 {
     private MainWindow _window;
     public App()
     {
+        if (Program.SmokeMode) DebugSettings.XamlResourceReferenceFailed += (_, args) =>
+        {
+            Directory.CreateDirectory(Program.SmokeDirectory);
+            File.AppendAllText(Path.Combine(Program.SmokeDirectory, "xaml-resources.txt"), args.Message + "\n");
+        };
         InitializeComponent();
         UnhandledException += (_, e) =>
         {
@@ -19,7 +24,8 @@ public partial class App : Application
                 Environment.Exit(3);
             }
             Program.ShowError("界面发生错误，键盘接管已解除：\n" + e.Message);
-            _window?.Close();
+            if (_window == null) Environment.Exit(3);
+            _window.Close();
         };
     }
     protected override void OnLaunched(LaunchActivatedEventArgs args)

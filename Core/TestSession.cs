@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace WinKbdCheck;
+namespace WinTP;
 
 internal readonly record struct KeyInput(int VirtualKey, uint ScanCode, bool Extended, bool IsDown,
     bool Injected, long StampMs, DateTime Time);
@@ -102,7 +102,7 @@ internal sealed class TestSession
         KeyDef def = KeyboardLayout.Match(input.VirtualKey, input.ScanCode, input.Extended);
         if (def == null) { if (input.IsDown) Log($"额外按键 VK=0x{input.VirtualKey:X2} SC=0x{input.ScanCode:X2}"); return null; }
         KeyRecord key = Keys.First(k => k.Def.Id == def.Id);
-        if (key.Excluded) key.Excluded = false;
+        if (key.Excluded) return null; // a TKL session must remain an 87-key test
         key.LastVirtualKey = input.VirtualKey;
         key.ScanCode = input.ScanCode;
         key.Extended = input.Extended;

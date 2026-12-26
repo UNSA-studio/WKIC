@@ -2,7 +2,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace WinKbdCheck
+namespace WinTP
 {
     /// <summary>
     /// 所有 P/Invoke 声明集中在这里。全部为 Windows 官方 API，无第三方依赖。

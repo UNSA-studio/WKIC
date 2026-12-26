@@ -2,12 +2,12 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using Microsoft.UI.Dispatching;
 
-namespace WinKbdCheck;
+namespace WinTP;
 
 internal static class Program
 {
-    public const string AppTitle = "Windows Keyboard Integrity Check";
-    public const string AppTitleCn = "Windows 键盘完整性检测";
+    public const string AppTitle = "Windows Test Program-WinTP";
+    public const string AppTitleCn = "Windows 测试程序 · WinTP";
     public const string AppVersion = "1.0.0";
     public static bool SmokeMode { get; private set; }
     public static string SmokeDirectory { get; private set; }
@@ -16,7 +16,7 @@ internal static class Program
     private static void Main(string[] args)
     {
         var smoke = args.FirstOrDefault(a => a.StartsWith("--smoke-test=", StringComparison.Ordinal));
-        SmokeMode = smoke != null;
+        SmokeMode = !string.IsNullOrWhiteSpace(smoke?.Substring("--smoke-test=".Length));
         SmokeDirectory = smoke?.Substring("--smoke-test=".Length);
         if (!SmokeMode && !IsAdministrator())
         {

@@ -6,9 +6,9 @@ using Windows.Graphics;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.Storage.Streams;
-using WinKbdCheck.Controls;
+using WinTP.Controls;
 
-namespace WinKbdCheck;
+namespace WinTP;
 
 public sealed partial class MainWindow : Window
 {
@@ -39,40 +39,56 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new SizeInt32(Math.Min(1260, work.Width - 30), Math.Min(920, work.Height - 30)));
         AppWindow.Move(new PointInt32(work.X + Math.Max(0, (work.Width - AppWindow.Size.Width) / 2),
             work.Y + Math.Max(0, (work.Height - AppWindow.Size.Height) / 2)));
-        try { SystemBackdrop = new MicaBackdrop(); } catch { /* Windows 10 keeps the native solid background. */ }
+        try { if (Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported()) { SystemBackdrop = new MicaBackdrop(); Root.Background = null; } } catch { /* Windows 10 keeps the native solid background. */ }
         _timer.Tick += (_, _) => PumpInput();
-        Closed += (_, _) => { _closed = true; _closing.Cancel(); ReleaseKeyboard(); _capture?.Dispose(); };
+        Closed += (_, _) => { _closed = true; _closing.Cancel(); ReleaseKeyboard(); _benchmarkRun?.Cancel(); };
         Activated += (_, e) =>
         {
             if (!Program.SmokeMode && _session.Running && e.WindowActivationState == WindowActivationState.Deactivated)
                 StopTest("窗口失去焦点，已安全归还键盘；可在结果页重新检测");
         };
-        Nav.SelectedItem = WelcomeItem;
+        Nav.SelectionChanged += OnNavigationChanged;
+        Navigate(BenchItem);
         if (Program.SmokeMode) Root.Loaded += async (_, _) => await SmokeTest();
     }
 
-    public void ReleaseKeyboard() { _timer.Stop(); _capture?.Stop(); }
+    public void ReleaseKeyboard()
+    {
+        _timer.Stop();
+        _capture?.Dispose();
+        _capture = null;
+    }
 
     private void OnNavigationChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        if (PageContent == null) return;
+        if (PageContent == null || _closed) return;
         string page = args.IsSettingsSelected ? "settings" : (args.SelectedItem as NavigationViewItem)?.Tag?.ToString() ?? "welcome";
+        if (_benchmarkRun != null && page != "bench") _benchmarkRun.Cancel();
         if (_session.Running && page != "test") { StopTest("离开测试页面"); return; }
-        ShowPage(page);
+        if (page == "test" && !_session.Running) { Navigate(InventoryItem); return; }
+        if (_page != page) ShowPage(page);
     }
     private void ShowPage(string page)
     {
         _page = page;
+        Heading.Text = page switch
+        {
+            "bench" => "快速性能测试", "welcome" => "键盘检测说明", "inventory" => "设备与驱动",
+            "test" => "按键检测", "results" => "键盘检测结果", "settings" => "设置与许可", _ => "WinTP"
+        };
         PageContent.Content = page switch
         {
-            "inventory" => InventoryPage(), "test" => TestPage(), "results" => ResultsPage(),
+            "bench" => BenchmarksPage(), "inventory" => InventoryPage(), "test" => TestPage(), "results" => ResultsPage(),
             "settings" => SettingsPage(), _ => WelcomePage()
         };
     }
     private void Navigate(NavigationViewItem item)
     {
         item.IsEnabled = true;
-        if (ReferenceEquals(Nav.SelectedItem, item)) ShowPage(item.Tag.ToString()); else Nav.SelectedItem = item;
+        var tag = item.Tag.ToString();
+        if (ReferenceEquals(Nav.SelectedItem, item)) { ShowPage(tag); return; }
+        Nav.SelectedItem = item;
+        if (_page != tag) ShowPage(tag);
     }
 
     private UIElement WelcomePage()
@@ -115,7 +131,7 @@ public sealed partial class MainWindow : Window
 
     private async Task CollectInventory()
     {
-        if (_collecting) return;
+        if (_collecting || _benchmarkRun != null) return;
         _collecting = true;
         _inventory = new Inventory();
         Navigate(InventoryItem);
@@ -138,7 +154,7 @@ public sealed partial class MainWindow : Window
         }
         finally { _collecting = false; }
         if (!_closed && _page == "inventory") ShowPage("inventory");
-        TestItem.IsEnabled = true;
+        TestItem.IsEnabled = false;
     }
 
     private UIElement TestPage()
@@ -167,7 +183,7 @@ public sealed partial class MainWindow : Window
 
     private void StartTest()
     {
-        if (_collecting) return;
+        if (_collecting || _benchmarkRun != null) return;
         if (!_inventoryReady && !Program.SmokeMode) { _ = CollectInventory(); return; }
         try
         {
@@ -181,11 +197,18 @@ public sealed partial class MainWindow : Window
             _session.Start(_compact);
             Navigate(TestItem);
             _capture?.Begin(_block);
-            WelcomeItem.IsEnabled = InventoryItem.IsEnabled = ResultsItem.IsEnabled = false;
+            BenchItem.IsEnabled = WelcomeItem.IsEnabled = InventoryItem.IsEnabled = ResultsItem.IsEnabled = false;
             _timer.Start();
             RefreshTest();
         }
-        catch (Exception ex) { ReleaseKeyboard(); _session.Stop("无法接管键盘"); Program.ShowError(ex.Message); }
+        catch (Exception ex)
+        {
+            ReleaseKeyboard(); _session.Stop("无法接管键盘");
+            if (Program.SmokeMode) throw;
+            BenchItem.IsEnabled = WelcomeItem.IsEnabled = InventoryItem.IsEnabled = true;
+            Navigate(InventoryItem);
+            Program.ShowError(ex.Message);
+        }
     }
 
     private void PumpInput()
@@ -225,8 +248,9 @@ public sealed partial class MainWindow : Window
     {
         ReleaseKeyboard();
         _session.Stop(reason);
-        WelcomeItem.IsEnabled = InventoryItem.IsEnabled = true;
+        BenchItem.IsEnabled = WelcomeItem.IsEnabled = InventoryItem.IsEnabled = true;
         Navigate(ResultsItem);
+        TestItem.IsEnabled = false;
     }
 
     private UIElement ResultsPage()
@@ -264,7 +288,8 @@ public sealed partial class MainWindow : Window
             bool narrow = Root.ActualWidth < 1000;
             columns.ColumnDefinitions[0].Width = narrow ? new GridLength(1, GridUnitType.Star) : new GridLength(330);
             columns.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-            Grid.SetColumn(right, narrow ? 0 : 1); Grid.SetRow(right, narrow ? 1 : 0);
+            Grid.SetColumn(right, narrow ? 0 : 1); Grid.SetRow(right, 0);
+            Grid.SetRow(overviewScroll, narrow ? 1 : 0);
             overviewScroll.MaxHeight = narrow ? 260 : Math.Max(260, Root.ActualHeight - 240);
         }
         columns.SizeChanged += (_, _) => Reflow();
@@ -308,7 +333,8 @@ public sealed partial class MainWindow : Window
         layout.SelectedIndex = _compact ? 1 : 0;
         layout.SelectionChanged += (_, _) => _compact = layout.SelectedIndex == 1;
         return Scroll(Stack(Text("设置", 24), Card(Stack(theme, block, layout)),
-            Text("开关立即生效；布局变更应用于下一次检测。WinUI 3 使用设备无关单位，不再手动倍乘字体或控件尺寸。"),
+            Text("主题立即生效，键盘布局用于下一次检测。"),
+            Card(Stack(Text("开源许可", 20), Text("LZ4 · BSD-2-Clause　/　raylib Bunnymark · Zlib　/　Direct3D 11 示例 · MIT"), Button("查看来源与授权全文", OpenNotices))),
             FactsCard("关于", new[] { ("名称", Program.AppTitle), ("版本", Program.AppVersion), ("界面", "WinUI 3 / Windows App SDK"),
                 ("作者", "UNSA-studio"), ("邮箱", "UNSA-studio@outlook.com"),
                 ("签名", "免费自签名；不是微软签名，也不保证免除 SmartScreen 提示。") })));
@@ -335,19 +361,10 @@ public sealed partial class MainWindow : Window
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollMode = ScrollMode.Enabled,
         HorizontalScrollMode = ScrollMode.Disabled, ZoomMode = ZoomMode.Disabled, Padding = new Thickness(0, 0, 8, 8)
     };
-    private static Border Card(UIElement content)
+    private static Border Card(UIElement content) => new()
     {
-        var card = new Border { Child = content, Padding = new Thickness(18), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1) };
-        void ApplyTheme()
-        {
-            card.Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"];
-            card.BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"];
-        }
-        card.Loaded += (_, _) => ApplyTheme();
-        card.ActualThemeChanged += (_, _) => ApplyTheme();
-        ApplyTheme();
-        return card;
-    }
+        Child = content, Style = (Style)Application.Current.Resources["SurfaceStyle"]
+    };
     private static Button Button(string title, Action click, bool accent = false)
     {
         var button = new Button { Content = title, MinHeight = 40, Padding = new Thickness(18, 8, 18, 8) };
@@ -382,14 +399,22 @@ public sealed partial class MainWindow : Window
             Directory.CreateDirectory(Program.SmokeDirectory);
             await Task.Delay(700);
             Root.UpdateLayout();
+            Root.RequestedTheme = ElementTheme.Light;
+            await CheckBenchmarksAsync();
+            Navigate(WelcomeItem);
+            await Task.Delay(250);
+            Root.UpdateLayout();
             double welcomeExtent = _welcomeScroll.ExtentHeight;
             _welcomeScroll.ChangeView(null, 300, null, true);
             await Task.Delay(100);
+            if (welcomeExtent <= 0 || (_welcomeScroll.ScrollableHeight > 1 && _welcomeScroll.VerticalOffset < 1))
+                throw new InvalidOperationException("键盘检测说明无法滚动");
             _inventoryReady = true;
             StartTest(); // smoke mode never installs or blocks a keyboard hook
             long now = Environment.TickCount64;
             _session.Handle(new KeyInput(0x1B, 1, false, true, false, now, DateTime.Now));
             _session.Handle(new KeyInput(0x1B, 1, false, false, false, now + 50, DateTime.Now));
+            await Task.Delay(80);
             StopTest("UI smoke fixture（模拟数据，非硬件测试）");
             await Task.Delay(500);
             Root.UpdateLayout();

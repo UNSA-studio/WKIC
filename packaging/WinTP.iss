@@ -3,17 +3,19 @@
 #endif
 [Setup]
 AppId={{D27C2F53-9096-4D47-993E-24D7A73B13DA}
-AppName=Windows Keyboard Integrity Check
+AppName=Windows Test Program-WinTP
 AppVersion=1.0.0
 AppPublisher=UNSA-studio
 AppPublisherURL=mailto:UNSA-studio@outlook.com
 AppSupportURL=mailto:UNSA-studio@outlook.com
-DefaultDirName={autopf}\UNSA-studio\WKIC
-DefaultGroupName=Windows Keyboard Integrity Check
+DisableWelcomePage=no
+DefaultDirName={autopf}\UNSA-studio\WinTP
+DefaultGroupName=Windows Test Program-WinTP
 DisableProgramGroupPage=yes
-UninstallDisplayIcon={app}\WindowsKeyboardIntegrityCheck.exe
+VersionInfoVersion=1.0.0.0
+UninstallDisplayIcon={app}\WinTP.exe
 OutputDir=..\artifacts\installer
-OutputBaseFilename=WindowsKeyboardIntegrityCheck
+OutputBaseFilename=WinTP-Setup-x64
 SetupIconFile=..\assets\app.ico
 Compression=lzma2/fast
 SolidCompression=yes
@@ -26,7 +28,7 @@ CloseApplications=yes
 [Files]
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{group}\Windows Keyboard Integrity Check"; Filename: "{app}\WindowsKeyboardIntegrityCheck.exe"; IconFilename: "{app}\WindowsKeyboardIntegrityCheck.exe"
+Name: "{group}\Windows Test Program-WinTP"; Filename: "{app}\WinTP.exe"; IconFilename: "{app}\WinTP.exe"
 Name: "{group}\Uninstall"; Filename: "{uninstallexe}"
 [Messages]
-WelcomeLabel2=This installer includes the .NET and Windows App SDK runtimes.%n%nDeveloper: UNSA-studio%nEmail: UNSA-studio@outlook.com%n%nThe application must be run as administrator for keyboard testing.
+WelcomeLabel2=This installer includes the .NET and Windows App SDK runtimes.%n%nDeveloper: UNSA-studio%nEmail: UNSA-studio@outlook.com%n%nRun WinTP as administrator.

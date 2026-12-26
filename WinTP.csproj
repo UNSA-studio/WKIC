@@ -4,8 +4,8 @@
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
-    <RootNamespace>WinKbdCheck</RootNamespace>
-    <AssemblyName>WindowsKeyboardIntegrityCheck</AssemblyName>
+    <RootNamespace>WinTP</RootNamespace>
+    <AssemblyName>WinTP</AssemblyName>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
@@ -26,7 +26,8 @@
     <FileVersion>1.0.0.0</FileVersion>
     <Company>UNSA-studio</Company>
     <Authors>UNSA-studio</Authors>
-    <Description>Windows Keyboard Integrity Check - WinUI 3</Description>
+    <Product>Windows Test Program-WinTP</Product>
+    <Description>Windows Test Program-WinTP - WinUI 3</Description>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
@@ -45,8 +46,18 @@
     <ApplicationDefinition Include="App.xaml" />
     <Page Include="MainWindow.xaml" />
     <Page Include="Controls\KeyboardView.xaml" />
-    <Compile Include="Program.cs;App.xaml.cs;MainWindow.xaml.cs;Core\**\*.cs;Controls\**\*.cs;Services\**\*.cs" />
+    <Compile Include="Program.cs;App.xaml.cs;MainWindow.xaml.cs;Benchmarks\**\*.cs;Core\**\*.cs;Controls\**\*.cs;Services\**\*.cs" />
     <Compile Include="src\DeviceInfo.cs;src\KeyboardLayout.cs;src\NativeMethods.cs" />
     <Content Include="assets\app.ico;assets\app_256.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+
+    <Content Include="native\bin\$(Platform)\$(Configuration)\WinTP.Bench.dll" Link="WinTP.Bench.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="THIRD_PARTY_NOTICES.md;LICENSES\*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="BuildNativeBenchmarks" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(MSBuildProjectDirectory)\native\WinTP.Bench.vcxproj" Targets="Build"
+             RemoveProperties="RuntimeIdentifier;TargetFramework;SelfContained;PublishDir;OutDir;PlatformTarget"
+             Properties="Configuration=$(Configuration);Platform=$(Platform)" />
+  </Target>
 </Project>

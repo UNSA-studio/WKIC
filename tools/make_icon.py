@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-为 Windows Keyboard Integrity Check 生成应用图标。
+为 Windows Test Program-WinTP 生成应用图标。
 
 风格：Microsoft Fluent / Windows 11 应用图标 —— 圆角方形渐变底 + 白色键盘图形。
 完全用代码绘制，不使用任何微软的商标资产。

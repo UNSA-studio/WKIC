@@ -1,5 +1,5 @@
 # ============================================================================
-#  Windows Keyboard Integrity Check —— 代码签名脚本
+#  Windows Test Program-WinTP —— 代码签名脚本
 #
 #  说明：本脚本使用的是「自签名证书」，不是任何厂商的官方证书。
 #        它能给 exe 加上 Authenticode 签名，但只有在导入了公钥证书的机器上
@@ -18,7 +18,7 @@
 #Requires -Version 5.0
 
 param(
-    [string]$Exe = "$PSScriptRoot\..\build\WindowsKeyboardIntegrityCheck.exe",
+    [string]$Exe = "$PSScriptRoot\..\artifacts\publish\WinTP.exe",
     [string]$Subject = "CN=UNSA-studio, O=UNSA-studio, E=UNSA-studio@outlook.com, C=CN",
     [switch]$Trust
 )
@@ -27,7 +27,7 @@ $ErrorActionPreference = "Stop"
 
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor DarkCyan
-Write-Host "  Windows Keyboard Integrity Check - 自签名工具" -ForegroundColor Cyan
+Write-Host "  Windows Test Program-WinTP - 自签名工具" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor DarkCyan
 Write-Host ""
 
@@ -59,7 +59,7 @@ if ($null -eq $cert) {
 }
 
 # ---------- 2. 导出公钥证书 ----------
-$cerPath = Join-Path (Split-Path -Parent $Exe) "WKIC-selfsigned.cer"
+$cerPath = Join-Path (Split-Path -Parent $Exe) "WinTP-selfsigned.cer"
 Export-Certificate -Cert $cert -FilePath $cerPath -Force | Out-Null
 Write-Host "      公钥证书已导出：$cerPath"
 

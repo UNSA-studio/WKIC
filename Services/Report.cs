@@ -1,7 +1,7 @@
 using System.Text;
 using System.Runtime.InteropServices;
 
-namespace WinKbdCheck;
+namespace WinTP;
 
 internal static class Report
 {
@@ -53,14 +53,15 @@ internal static class Report
     }
 
     // The legacy Win32 common dialog works in an elevated unpackaged WinUI process as well.
-    public static string Save(nint owner, string content)
+    public static string Save(nint owner, string content, bool benchmarks = false)
     {
-        var file = new StringBuilder($"KeyboardIntegrityReport_{DateTime.Now:yyyyMMdd_HHmmss}.txt", 32768);
+        var category = benchmarks ? "Benchmark" : "Keyboard";
+        var file = new StringBuilder($"WinTP_{category}_{DateTime.Now:yyyyMMdd_HHmmss}.txt", 32768);
         var o = new OpenFileName
         {
             Size = Marshal.SizeOf<OpenFileName>(), Owner = owner, File = file, MaxFile = file.Capacity,
             Filter = "文本报告 (*.txt)\0*.txt\0所有文件 (*.*)\0*.*\0\0", FilterIndex = 1,
-            Title = "保存键盘检测报告", DefaultExtension = "txt", Flags = 0x00080000 | 0x00000002 | 0x00000800,
+            Title = benchmarks ? "保存性能测试报告" : "保存键盘检测报告", DefaultExtension = "txt", Flags = 0x00080000 | 0x00000008 | 0x00000002 | 0x00000800,
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
         };
         if (!GetSaveFileName(ref o))
