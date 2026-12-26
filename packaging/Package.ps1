@@ -8,26 +8,29 @@ if ($env:SIGNING_PFX) {
     try {
         [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String($env:SIGNING_PFX))
         $password = ConvertTo-SecureString $env:SIGNING_PASSWORD -AsPlainText -Force
-        $cert = Import-PfxCertificate -FilePath $file -CertStoreLocation Cert:\CurrentUser\My -Password $password |
-            Where-Object HasPrivateKey | Select-Object -First 1
+        $cert = Import-PfxCertificate -FilePath $file -CertStoreLocation Cert:\CurrentUser\My -Password $password | Where-Object HasPrivateKey | Select-Object -First 1
     } finally { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
 } else {
     $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=UNSA-studio, O=UNSA-studio, E=UNSA-studio@outlook.com, C=CN' -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(3) -KeyAlgorithm RSA -KeyLength 3072
 }
 if (!$cert -or !$cert.HasPrivateKey) { throw 'Signing key unavailable' }
-if ($cert.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::EmailName, $false) -ne 'UNSA-studio@outlook.com') { throw 'Unexpected signing contact' }
+$subject = $cert.Subject
+if ($subject -notmatch 'CN=UNSA-studio' -or $subject -notmatch 'O=UNSA-studio') { throw "Unexpected signing subject: $subject" }
 Export-Certificate -Cert $cert -FilePath (Join-Path $payload 'WinTP-signer.cer') -Force | Out-Null
+$signatureLog = Join-Path $out 'signatures.txt'
 function Sign-File([string]$path) {
+    if (!(Test-Path $path)) { throw "Missing file to sign: $path" }
     Set-AuthenticodeSignature -FilePath $path -Certificate $cert -HashAlgorithm SHA256 | Out-Null
     $sig = Get-AuthenticodeSignature -FilePath $path
-    if ($sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint -or $sig.Status -in @('HashMismatch','NotSigned','NotSupportedFileFormat','Incompatible')) { throw "Invalid Authenticode signature: $path" }
-    # Self-signed certs are not system-trusted. Do not import any certificate into Root.
-    "$(Split-Path $path -Leaf) : $($sig.Status) : $($sig.SignerCertificate.Subject) : $($cert.Thumbprint)" | Tee-Object -FilePath (Join-Path $out 'signatures.txt') -Append
+    if (!$sig.SignerCertificate) { throw "No signer certificate: $path" }
+    if ($sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw "Unexpected signer: $path" }
+    if ($sig.Status -eq 'HashMismatch' -or $sig.Status -eq 'NotSigned' -or $sig.Status -eq 'Incompatible') { throw "Invalid Authenticode signature: $path ($($sig.Status))" }
+    "$(Split-Path $path -Leaf) : $($sig.Status) : $($sig.SignerCertificate.Subject) : $($cert.Thumbprint)" | Add-Content -LiteralPath $signatureLog
 }
 foreach ($name in @('WinTP.exe','WinTP.Bench.dll','WinTP.dll')) { Sign-File (Join-Path $payload $name) }
 $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
 if (!(Test-Path $iscc)) { throw 'Install Inno Setup 6.3 or newer' }
-& $iscc ("/DPayload=" + $payload) (Join-Path $PSScriptRoot 'WinTP.iss') | Select-Object -Last 8
+& $iscc ("/DPayload=" + $payload) (Join-Path $PSScriptRoot 'WinTP.iss') | Tee-Object -FilePath (Join-Path $out 'innosetup.log')
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
 $installer = Join-Path $out 'WinTP-Setup-x64.exe'
 Sign-File $installer
