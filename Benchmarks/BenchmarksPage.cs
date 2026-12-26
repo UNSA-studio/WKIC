@@ -1,4 +1,5 @@
 using System.Text;
+using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -64,8 +65,9 @@ public sealed partial class MainWindow
             cards.ColumnDefinitions[1].Width = columns == 1 ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
             for (int i = 0; i < cards.Children.Count; ++i)
             {
-                Grid.SetRow(cards.Children[i], i / columns);
-                Grid.SetColumn(cards.Children[i], i % columns);
+                var card = (FrameworkElement)cards.Children[i];
+                Grid.SetRow(card, i / columns);
+                Grid.SetColumn(card, i % columns);
             }
         }
         Reflow(Root.ActualWidth - 60);
