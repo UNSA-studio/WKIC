@@ -12,7 +12,7 @@
 #      powershell -ExecutionPolicy Bypass -File tools\sign.ps1 -Trust
 #
 #  -Trust  额外把自签名证书导入当前用户的「受信任的根证书颁发机构」与
-#          「受信任的发布者」，这样本机的 SmartScreen 不会再拦自己的程序。
+#          「受信任的发布者」。这只影响本机证书链信任，不保证消除 SmartScreen 警告。
 # ============================================================================
 
 #Requires -Version 5.0

@@ -20,7 +20,8 @@ public partial class App : Application, IXamlMetadataProvider
             File.AppendAllText(Path.Combine(Program.SmokeDirectory, "xaml-resources.txt"), args.Message + "\n");
         };
         Program.TraceStartup("Application constructor: initialize resources");
-        Resources = new ResourceDictionary();
+        // Application creates its ResourceDictionary before the constructor runs.
+        // Replacing it here crashes unpackaged Microsoft.UI.Xaml on some runners.
         Resources.MergedDictionaries.Add(new XamlControlsResources());
         Program.TraceStartup("WinUI controls resources added; load project theme");
         var styles = (ResourceDictionary)XamlReader.Load(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Theme.xaml")));
