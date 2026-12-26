@@ -106,9 +106,12 @@ jobs:
           cd ..
           tag="wintp-${GITHUB_SHA::12}"
           repo="$GITHUB_REPOSITORY"
+          assets=(package/*)
+          while IFS= read -r file; do assets+=("$file"); done < <(find verification -type f ( -name '*.png' -o -name 'PASS.json' ) -print)
+          if (( ${#assets[@]} < 3 )); then echo 'Release assets are incomplete'; find package verification -type f -print; exit 1; fi
           if gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
-            gh release upload "$tag" -R "$repo" package/* verification/*.png verification/PASS.json --clobber
+            gh release upload "$tag" -R "$repo" "${assets[@]}" --clobber
             gh release edit "$tag" -R "$repo" --draft=false --latest
           else
-            gh release create "$tag" -R "$repo" package/* verification/*.png verification/PASS.json --target "$GITHUB_SHA" --title 'Windows Test Program-WinTP 1.0.0' --notes 'Windows x64. Self-contained, self-signed. Extract the entire ZIP. Screenshots show synthetic keyboard inputs and WARP (not GPU scores).' --latest
+            gh release create "$tag" -R "$repo" "${assets[@]}" --target "$GITHUB_SHA" --title 'Windows Test Program-WinTP 1.0.0' --notes 'Windows x64. Self-contained, self-signed. Extract the entire ZIP. Screenshots show synthetic keyboard inputs and WARP (not GPU scores).' --latest
           fi
