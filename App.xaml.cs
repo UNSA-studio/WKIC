@@ -13,6 +13,8 @@ public partial class App : Application
             File.AppendAllText(Path.Combine(Program.SmokeDirectory, "xaml-resources.txt"), args.Message + "\n");
         };
         Program.TraceStartup("Application constructor entered");
+        InitializeComponent();
+        Program.TraceStartup("Application XAML resources initialized");
         UnhandledException += (_, e) =>
         {
             _window?.ReleaseKeyboard();
