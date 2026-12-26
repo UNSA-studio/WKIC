@@ -36,6 +36,7 @@ public sealed class App : Application
         Resources["ButtonCornerRadius"] = new CornerRadius(4);
         Resources["TextControlCornerRadius"] = new CornerRadius(4);
         Resources["OverlayCornerRadius"] = new CornerRadius(8);
+        Resources["TabViewItemAddButtonFontSize"] = 14d;
         var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         foreach (var key in new[]
         {
