@@ -36,7 +36,7 @@ if (Test-Path $zip) { Remove-Item $zip -Force }
 [IO.Compression.ZipFile]::CreateFromDirectory($payload, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
-    foreach ($rel in @('WinTP.exe','WinTP.dll','WinTP.Bench.dll','coreclr.dll','Microsoft.UI.Xaml.dll','Theme.xaml','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','assets/app.ico','WinTP-signer.cer')) {
+    foreach ($rel in @('WinTP.exe','WinTP.dll','WinTP.Bench.dll','coreclr.dll','Microsoft.UI.Xaml.dll','resources.pri','Theme.xaml','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','assets/app.ico','WinTP-signer.cer')) {
         if (!$archive.GetEntry($rel)) { throw "Missing portable content: $rel" }
     }
 } finally { $archive.Dispose() }

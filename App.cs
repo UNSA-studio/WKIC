@@ -21,7 +21,7 @@ public partial class App : Application, IXamlMetadataProvider
         };
         Program.TraceStartup("Application constructor: initialize resources");
         // Application creates its ResourceDictionary before the constructor runs.
-        // Replacing it here crashes unpackaged Microsoft.UI.Xaml on some runners.
+        // Preserve the framework-owned collection and extend it explicitly.
         Resources.MergedDictionaries.Add(new XamlControlsResources());
         Program.TraceStartup("WinUI controls resources added; load project theme");
         var styles = (ResourceDictionary)XamlReader.Load(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Theme.xaml")));

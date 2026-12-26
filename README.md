@@ -11,7 +11,7 @@ WinTP 将键盘完整性检测，以及 CPU、GPU 计算、2D 和 3D 短时测�
 以仓库 **[Releases](https://github.com/UNSA-studio/WKIC/releases)** 中通过验证的 WinTP 构建为准：
 
 - `WinTP-Setup-x64.exe`：包含运行库的完整安装程序。
-- `WinTP-portable-x64.zip`：完整解压后运行 `WinTP.exe`。**不能只复制 EXE**；需要同目录中的 `.NET`、WinUI 和 `WinTP.Bench.dll` 等文件。
+- `WinTP-portable-x64.zip`：完整解压后运行 `WinTP.exe`。**不能只复制 EXE**；需要同目录中的 `.NET`、WinUI、`resources.pri`、`Theme.xaml` 和 `WinTP.Bench.dll` 等文件。
 - `SHA256.txt`：对应两种交付包的 SHA-256。
 - 随发布附上的 PNG、`PASS.json` 为自动化界面验证证据，不是实际硬件认证。
 
@@ -92,6 +92,8 @@ dotnet run --project tests/CoreTests.csproj -c Release
 msbuild WinTP.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:PublishDir=artifacts/publish/
 pwsh -File packaging/Package.ps1 -PublishPath artifacts/publish
 ```
+
+发布目标会用 Windows SDK MakePri 自动生成根 `resources.pri`；只聚合依赖 PRI，避免重复索引相同的松散资源。不要手工删掉这个文件。
 
 或使用 `build.bat`。不能仅用旧版 WinForms 的 `csc.exe`，也不应使用缺少 C++ 工具链的 `dotnet publish` 替代完整构建。
 

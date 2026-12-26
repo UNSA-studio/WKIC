@@ -41,14 +41,6 @@ jobs:
           $publish = Join-Path $pwd 'artifacts/publish/'
           msbuild WinTP.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:PublishDir="$publish" /v:minimal 2>&1 | Tee-Object artifacts/build-log.txt
           if ($LASTEXITCODE -ne 0) { throw 'WinTP build failed' }
-          $makePri = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter MakePri.exe -Recurse -ErrorAction SilentlyContinue |
-            Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $makePri) { throw 'Windows SDK MakePri.exe was not found; cannot produce resources.pri' }
-          $publish = (Resolve-Path artifacts/publish).Path
-          Remove-Item (Join-Path $publish 'resources.pri') -Force -ErrorAction SilentlyContinue
-          & $makePri.FullName new /pr $publish /cf "" /in Application /of (Join-Path $publish 'resources.pri') /o 2>&1 | Tee-Object artifacts/makepri-new.txt
-          if ($LASTEXITCODE -ne 0 -or !(Test-Path (Join-Path $publish 'resources.pri'))) { throw 'MakePri did not create resources.pri' }
-          if ((Get-Item (Join-Path $publish 'resources.pri')).Length -lt 1024) { throw 'resources.pri is unexpectedly empty' }
           foreach ($name in 'WinTP.exe','WinTP.Bench.dll','resources.pri','Theme.xaml','assets/app.ico','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/raylib.txt','LICENSES/DirectX-SDK-Samples.txt') {
             if (!(Test-Path (Join-Path $publish $name))) { throw "Missing $name" }
           }

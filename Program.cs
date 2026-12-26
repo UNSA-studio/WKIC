@@ -19,6 +19,7 @@ internal static class Program
         var smoke = args.FirstOrDefault(a => a.StartsWith("--smoke-test=", StringComparison.Ordinal));
         SmokeMode = !string.IsNullOrWhiteSpace(smoke?.Substring("--smoke-test=".Length));
         SmokeDirectory = smoke?.Substring("--smoke-test=".Length);
+        if (SmokeMode) SmokeDirectory = Path.GetFullPath(SmokeDirectory);
         TraceStartup("Program.Main entered");
         if (!SmokeMode && !IsAdministrator())
         {
@@ -28,6 +29,7 @@ internal static class Program
         }
         try
         {
+            Directory.SetCurrentDirectory(AppContext.BaseDirectory);
             WinRT.ComWrappersSupport.InitializeComWrappers();
             Microsoft.UI.Xaml.Application.Start(_ =>
             {
