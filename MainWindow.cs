@@ -52,7 +52,6 @@ public sealed partial class MainWindow : Window
             if (!Program.SmokeMode && _session.Running && e.WindowActivationState == WindowActivationState.Deactivated)
                 StopTest("窗口失去焦点，已安全归还键盘；可在结果页重新检测");
         };
-        Nav.SelectionChanged += OnNavigationChanged;
         Navigate(BenchItem);
         if (Program.SmokeMode) Root.Loaded += async (_, _) => await SmokeTest();
     }
@@ -64,10 +63,10 @@ public sealed partial class MainWindow : Window
         _capture = null;
     }
 
-    private void OnNavigationChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    private void OnNavigationClick(Button item)
     {
         if (PageContent == null || _closed) return;
-        string page = args.IsSettingsSelected ? "settings" : (args.SelectedItem as NavigationViewItem)?.Tag?.ToString() ?? "welcome";
+        string page = item.Tag?.ToString() ?? "welcome";
         if (_benchmarkRun != null && page != "bench") _benchmarkRun.Cancel();
         if (_session.Running && page != "test") { StopTest("离开测试页面"); return; }
         if (page == "test" && !_session.Running) { Navigate(InventoryItem); return; }
@@ -87,12 +86,10 @@ public sealed partial class MainWindow : Window
             "settings" => SettingsPage(), _ => WelcomePage()
         };
     }
-    private void Navigate(NavigationViewItem item)
+    private void Navigate(Button item)
     {
         item.IsEnabled = true;
-        var tag = item.Tag.ToString();
-        if (ReferenceEquals(Nav.SelectedItem, item)) { ShowPage(tag); return; }
-        Nav.SelectedItem = item;
+        var tag = item.Tag?.ToString() ?? "welcome";
         if (_page != tag) ShowPage(tag);
     }
 
