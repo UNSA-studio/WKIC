@@ -14,16 +14,6 @@ public sealed class App : Application
             File.AppendAllText(Path.Combine(Program.SmokeDirectory, "xaml-resources.txt"), args.Message + "\n");
         };
         Program.TraceStartup("Application constructor entered");
-        var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        foreach (var key in new[]
-        {
-            "TabViewButtonBackground", "TabViewButtonBackgroundDisabled", "TabViewButtonBackgroundPointerOver", "TabViewButtonBackgroundPressed",
-            "TabViewButtonForeground", "TabViewButtonForegroundDisabled", "TabViewButtonForegroundPointerOver", "TabViewButtonForegroundPressed",
-            "TabViewScrollButtonBackground", "TabViewScrollButtonBackgroundDisabled", "TabViewScrollButtonBackgroundPointerOver", "TabViewScrollButtonBackgroundPressed",
-            "TabViewScrollButtonForeground", "TabViewScrollButtonForegroundDisabled", "TabViewScrollButtonForegroundPointerOver", "TabViewScrollButtonForegroundPressed",
-            "TabViewItemHeaderBackground", "TabViewItemHeaderBackgroundSelected", "TabViewItemHeaderBackgroundPointerOver", "TabViewItemHeaderBackgroundPressed", "TabViewItemHeaderBackgroundDisabled",
-            "TabViewItemHeaderForeground", "TabViewItemHeaderForegroundSelected", "TabViewItemHeaderForegroundPointerOver", "TabViewItemHeaderForegroundPressed", "TabViewItemHeaderForegroundDisabled"
-        }) Resources[key] = transparent;
         UnhandledException += (_, e) =>
         {
             _window?.ReleaseKeyboard();
@@ -41,6 +31,17 @@ public sealed class App : Application
     }
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        Program.TraceStartup("Populate post-launch resource fallbacks");
+        var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        foreach (var key in new[]
+        {
+            "TabViewButtonBackground", "TabViewButtonBackgroundDisabled", "TabViewButtonBackgroundPointerOver", "TabViewButtonBackgroundPressed",
+            "TabViewButtonForeground", "TabViewButtonForegroundDisabled", "TabViewButtonForegroundPointerOver", "TabViewButtonForegroundPressed",
+            "TabViewScrollButtonBackground", "TabViewScrollButtonBackgroundDisabled", "TabViewScrollButtonBackgroundPointerOver", "TabViewScrollButtonBackgroundPressed",
+            "TabViewScrollButtonForeground", "TabViewScrollButtonForegroundDisabled", "TabViewScrollButtonForegroundPointerOver", "TabViewScrollButtonForegroundPressed",
+            "TabViewItemHeaderBackground", "TabViewItemHeaderBackgroundSelected", "TabViewItemHeaderBackgroundPointerOver", "TabViewItemHeaderBackgroundPressed", "TabViewItemHeaderBackgroundDisabled",
+            "TabViewItemHeaderForeground", "TabViewItemHeaderForegroundSelected", "TabViewItemHeaderForegroundPointerOver", "TabViewItemHeaderForegroundPressed", "TabViewItemHeaderForegroundDisabled"
+        }) Resources[key] = transparent;
         Program.TraceStartup("Create MainWindow");
         _window = new MainWindow();
         _window.Activate();
