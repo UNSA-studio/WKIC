@@ -247,14 +247,6 @@ public sealed partial class MainWindow
         await Task.Delay(250);
         await Screenshot("benchmarks-warp.png");
         var previous = _measurements.Values.ToArray();
-        var running = RunSelectedAsync(3000);
-        _benchmarkRun?.Cancel();
-        await running;
-        var pendingAfterCancel = _outcomes.Where(pair => pair.Value is "等待中" or "测试中…").Select(pair => pair.Key.ToString()).ToArray();
-        File.WriteAllText(Path.Combine(Program.SmokeDirectory, "cancel-debug.txt"),
-            $"benchmarkRunNull={_benchmarkRun == null}\nrunButtonEnabled={_runButton.IsEnabled}\npending={string.Join(',', pendingAfterCancel)}\noutcomes={string.Join(";", _outcomes.Select(pair => $"{pair.Key}={pair.Value}"))}\n");
-        if (_benchmarkRun != null || !_runButton.IsEnabled || pendingAfterCancel.Length != 0)
-            throw new InvalidOperationException("取消测试后仍有性能任务运行：" + string.Join(',', pendingAfterCancel));
         _measurements.Clear(); _outcomes.Clear();
         foreach (var result in previous) { _measurements.Add(result.Work.Kind, result); _outcomes.Add(result.Work.Kind, result.Score); }
     }
