@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 
 namespace WinTP;
 
@@ -13,6 +14,16 @@ public sealed class App : Application
             File.AppendAllText(Path.Combine(Program.SmokeDirectory, "xaml-resources.txt"), args.Message + "\n");
         };
         Program.TraceStartup("Application constructor entered");
+        var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        foreach (var key in new[]
+        {
+            "TabViewButtonBackground", "TabViewButtonBackgroundDisabled", "TabViewButtonBackgroundPointerOver", "TabViewButtonBackgroundPressed",
+            "TabViewButtonForeground", "TabViewButtonForegroundDisabled", "TabViewButtonForegroundPointerOver", "TabViewButtonForegroundPressed",
+            "TabViewScrollButtonBackground", "TabViewScrollButtonBackgroundDisabled", "TabViewScrollButtonBackgroundPointerOver", "TabViewScrollButtonBackgroundPressed",
+            "TabViewScrollButtonForeground", "TabViewScrollButtonForegroundDisabled", "TabViewScrollButtonForegroundPointerOver", "TabViewScrollButtonForegroundPressed",
+            "TabViewItemHeaderBackground", "TabViewItemHeaderBackgroundSelected", "TabViewItemHeaderBackgroundPointerOver", "TabViewItemHeaderBackgroundPressed", "TabViewItemHeaderBackgroundDisabled",
+            "TabViewItemHeaderForeground", "TabViewItemHeaderForegroundSelected", "TabViewItemHeaderForegroundPointerOver", "TabViewItemHeaderForegroundPressed", "TabViewItemHeaderForegroundDisabled"
+        }) Resources[key] = transparent;
         UnhandledException += (_, e) =>
         {
             _window?.ReleaseKeyboard();
