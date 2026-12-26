@@ -29,12 +29,12 @@ jobs:
           dotnet run --project tests/CoreTests.csproj -c Release 2>&1 | Tee-Object artifacts/core-tests.txt
           if ($LASTEXITCODE -ne 0) { throw 'Core tests failed' }
       - name: Portable native regression checks
-        shell: bash
+        shell: pwsh
         run: |
-          export PATH="/c/msys64/mingw64/bin:$PATH"
-          gcc -O2 -c native/third_party/lz4/lz4.c -o artifacts/lz4.o
-          g++ -O2 -std=c++17 tests/NativeTests.cpp artifacts/lz4.o -o artifacts/native-tests.exe
-          artifacts/native-tests.exe
+          msbuild native/NativeTests.vcxproj /t:Build /p:Configuration=Release /p:Platform=x64 /v:minimal 2>&1 | Tee-Object artifacts/native-tests-build.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Native regression build failed' }
+          & (Resolve-Path artifacts/native-tests/x64/Release/WinTP.NativeTests.exe).Path 2>&1 | Tee-Object artifacts/native-tests.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Native regression tests failed' }
       - name: Build WinUI 3, C++ and LZ4
         shell: pwsh
         run: |
