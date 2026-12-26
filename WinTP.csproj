@@ -60,12 +60,4 @@
   <Target Name="GeneratePublishedResourceIndex" AfterTargets="Publish" Condition="'$(DesignTimeBuild)' != 'true'">
     <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)/packaging/Generate-Pri.ps1&quot; -PublishPath &quot;$(PublishDir).&quot;" />
   </Target>
-  <Target Name="CopyCompiledXamlForPublish" BeforeTargets="GeneratePublishedResourceIndex" Condition="'$(DesignTimeBuild)' != 'true'">
-    <ItemGroup>
-      <_PublishedXbf Include="$(OutputPath)**\*.xbf" />
-      <_PublishedAppPri Include="$(OutputPath)$(AssemblyName).pri;$(OutputPath)resources.pri" />
-    </ItemGroup>
-    <Copy SourceFiles="@(_PublishedXbf)" DestinationFiles="@(_PublishedXbf-&gt;'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="@(_PublishedAppPri)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
-  </Target>
 </Project>
