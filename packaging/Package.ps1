@@ -1,9 +1,10 @@
 param([Parameter(Mandatory=$true)][string]$PublishPath)
 $ErrorActionPreference = 'Stop'
 $payload = (Resolve-Path $PublishPath).Path
-$out = Join-Path (Split-Path $payload) 'installer'
+$parent = Split-Path $payload
+$out = Join-Path $parent 'installer'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-$log = Join-Path $out 'package.txt'
+$log = Join-Path $parent 'package.txt'
 function Log([string]$message) { $message | Tee-Object -FilePath $log -Append }
 trap { $_ | Out-String | Tee-Object -FilePath $log -Append; throw }
 Log "payload=$payload"
