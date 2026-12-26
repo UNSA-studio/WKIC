@@ -236,6 +236,7 @@ public sealed partial class MainWindow
         await RunSelectedAsync(100);
         string evidence = BuildPerformanceReport();
         File.WriteAllText(Path.Combine(Program.SmokeDirectory, "benchmarks.txt"), evidence);
+        File.WriteAllText(Path.Combine(Program.SmokeDirectory, "benchmarks.txt"), BenchmarkReport());
         if (_measurements.Count != 4 || _measurements.Values.Any(r => !r.Fixture || r.Seconds < .099 || r.Count == 0))
             throw new InvalidOperationException(evidence);
         foreach (var kind in new[] { TaskKind.Sprites, TaskKind.Cubes })

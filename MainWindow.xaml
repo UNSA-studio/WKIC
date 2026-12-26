@@ -1,32 +1,5 @@
 <Window x:Class="WinTP.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Windows Test Program-WinTP">
-    <Grid x:Name="Root" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-        <NavigationView x:Name="Nav" PaneDisplayMode="Top" IsBackButtonVisible="Collapsed"
-                        IsSettingsVisible="True">
-            <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="BenchItem" Content="性能测试" Tag="bench">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;"/></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="WelcomeItem" Content="键盘检测" Tag="welcome">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE765;"/></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="InventoryItem" Content="设备信息" Tag="inventory" IsEnabled="False">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F8;"/></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="TestItem" Content="逐键测试" Tag="test" IsEnabled="False">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;"/></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="ResultsItem" Content="键盘结果" Tag="results" IsEnabled="False">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE73E;"/></NavigationViewItem.Icon>
-                </NavigationViewItem>
-            </NavigationView.MenuItems>
-            <Grid Padding="24,8,24,16" RowSpacing="14">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <TextBlock x:Name="Heading" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                <ContentControl x:Name="PageContent" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-            </Grid>
-        </NavigationView>
-    </Grid>
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="Root" />
 </Window>

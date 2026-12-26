@@ -143,9 +143,9 @@ struct Compute : Device {
 
 constexpr char spriteShaders[] = R"HLSL(
 struct Vertex { float4 pos : SV_Position; float2 uv : TEXCOORD0; float3 color : COLOR; };
-Vertex VS(float2 origin : POSITION, uint point : SV_VertexID, uint index : SV_InstanceID) {
+Vertex VS(float2 origin : POSITION, uint corner : SV_VertexID, uint index : SV_InstanceID) {
     Vertex v;
-    float2 uv = float2(point & 1, point >> 1);
+    float2 uv = float2(corner & 1, corner >> 1);
     v.pos = float4((origin + uv * 24) * float2(2.0 / 960, -2.0 / 540) + float2(-1, 1), 0, 1);
     v.uv = uv * 2 - 1;
     v.color = lerp(float3(.03,.57,.84), float3(.96,.53,.19), frac(float(index) * .617));
