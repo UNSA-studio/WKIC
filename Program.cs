@@ -6,6 +6,7 @@ namespace WinTP;
 
 internal static class Program
 {
+    private static App _application;
     public const string AppTitle = "Windows Test Program-WinTP";
     public const string AppTitleCn = "Windows 测试程序 · WinTP";
     public const string AppVersion = "1.0.0";
@@ -18,6 +19,7 @@ internal static class Program
         var smoke = args.FirstOrDefault(a => a.StartsWith("--smoke-test=", StringComparison.Ordinal));
         SmokeMode = !string.IsNullOrWhiteSpace(smoke?.Substring("--smoke-test=".Length));
         SmokeDirectory = smoke?.Substring("--smoke-test=".Length);
+        TraceStartup("Program.Main entered");
         if (!SmokeMode && !IsAdministrator())
         {
             ShowError("Windows键盘完整性检测需要依靠管理员运行,请使用管理员权限打开");
@@ -31,7 +33,7 @@ internal static class Program
             {
                 SynchronizationContext.SetSynchronizationContext(
                     new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
-                var app = new App();
+                _application = new App();
             });
         }
         catch (Exception ex)
@@ -44,6 +46,12 @@ internal static class Program
             else ShowError("程序启动失败：\n" + ex.Message + "\n请完整解压免安装包，不要单独复制 EXE。");
             Environment.ExitCode = 2;
         }
+    }
+    internal static void TraceStartup(string phase)
+    {
+        if (!SmokeMode) return;
+        Directory.CreateDirectory(SmokeDirectory);
+        File.AppendAllText(Path.Combine(SmokeDirectory, "startup-phase.txt"), $"{DateTime.Now:HH:mm:ss.fff} {phase}\n");
     }
     public static bool IsAdministrator()
     {

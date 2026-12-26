@@ -41,7 +41,7 @@ jobs:
           $publish = Join-Path $pwd 'artifacts/publish/'
           msbuild WinTP.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:PublishDir="$publish" /v:minimal 2>&1 | Tee-Object artifacts/build-log.txt
           if ($LASTEXITCODE -ne 0) { throw 'WinTP build failed' }
-          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','assets/app.ico','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/raylib.txt','LICENSES/DirectX-SDK-Samples.txt') {
+          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','Theme.xaml','assets/app.ico','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/raylib.txt','LICENSES/DirectX-SDK-Samples.txt') {
             if (!(Test-Path (Join-Path $publish $name))) { throw "Missing $name" }
           }
       - name: Start WinUI and test CPU, WARP compute, 2D, 3D, cancellation, scrolling and keyboard results
@@ -53,6 +53,11 @@ jobs:
           $p = Start-Process -FilePath $exe -ArgumentList "--smoke-test=$out" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'WinUI smoke test timed out' }
           if ($p.ExitCode -ne 0 -or !(Test-Path "$out/PASS.json")) {
+            "Exit code: $($p.ExitCode)" | Set-Content artifacts/process-exit.txt
+            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue |
+              Where-Object ProviderName -in @('.NET Runtime','Application Error','Windows Error Reporting') |
+              Select-Object ProviderName,TimeCreated,Message | Format-List | Out-String | Set-Content artifacts/crash-events.txt
+            Get-ChildItem artifacts/publish -File | Select-Object Name,Length | Out-String | Set-Content artifacts/publish-files.txt
             Get-ChildItem $out -Filter *.txt | Get-Content
             throw "WinUI validation failed ($($p.ExitCode))"
           }
@@ -93,11 +98,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $body = 'Commit: ' + $env:GITHUB_SHA + "`n"
-          Get-ChildItem artifacts -Recurse -Filter *.txt | Where-Object FullName -notmatch '/publish/|\\publish\\' | ForEach-Object {
+          $logs = @(Get-ChildItem artifacts -File -Filter *.txt) + @(Get-ChildItem artifacts/ui-smoke -File -Filter *.txt -ErrorAction SilentlyContinue)
+          $logs | ForEach-Object {
             $body += "`n## " + $_.Name + "`n" + (Get-Content $_.FullName -Tail 38 | Out-String)
           }
           $body.Substring(0, [Math]::Min($body.Length, 45000)) | Set-Content artifacts/failure.md
-          gh issue create --title 'WinTP CI check failed' --body-file artifacts/failure.md --repo $env:GITHUB_REPOSITORY
+          $issue = gh issue list --repo $env:GITHUB_REPOSITORY --state open --search 'WinTP CI check failed in:title' --limit 1 --json number --jq '.[0].number'
+          if ($issue) { gh issue edit $issue --body-file artifacts/failure.md --repo $env:GITHUB_REPOSITORY }
+          else { gh issue create --title 'WinTP CI check failed' --body-file artifacts/failure.md --repo $env:GITHUB_REPOSITORY }
       - name: Retain test logs and synthetic screenshots
         if: always()
         uses: actions/upload-artifact@v4

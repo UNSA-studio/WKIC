@@ -154,6 +154,7 @@ public sealed partial class MainWindow
             for (int index = 0; index < queue.Length; index++)
             {
                 var work = queue[index];
+                Program.TraceStartup("Start workload: " + work.Title);
                 int step = index;
                 run.Token.ThrowIfCancellationRequested();
                 _runStatus.Text = $"{step + 1} / {queue.Length}　{work.Title} · 初始化与预热";

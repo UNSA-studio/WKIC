@@ -4,9 +4,14 @@ using Microsoft.UI.Xaml.Markup;
 
 namespace WinTP;
 
-public partial class App : Application
+public partial class App : Application, IXamlMetadataProvider
 {
     private MainWindow _window;
+    private Microsoft.UI.Xaml.XamlTypeInfo.XamlControlsXamlMetaDataProvider _metadata;
+    private Microsoft.UI.Xaml.XamlTypeInfo.XamlControlsXamlMetaDataProvider Metadata => _metadata ??= new();
+    public IXamlType GetXamlType(Type type) => Metadata.GetXamlType(type);
+    public IXamlType GetXamlType(string fullName) => Metadata.GetXamlType(fullName);
+    public XmlnsDefinition[] GetXmlnsDefinitions() => Metadata.GetXmlnsDefinitions();
     public App()
     {
         if (Program.SmokeMode) DebugSettings.XamlResourceReferenceFailed += (_, args) =>
@@ -14,10 +19,13 @@ public partial class App : Application
             Directory.CreateDirectory(Program.SmokeDirectory);
             File.AppendAllText(Path.Combine(Program.SmokeDirectory, "xaml-resources.txt"), args.Message + "\n");
         };
+        Program.TraceStartup("Application constructor: initialize resources");
         Resources = new ResourceDictionary();
         Resources.MergedDictionaries.Add(new XamlControlsResources());
+        Program.TraceStartup("WinUI controls resources added; load project theme");
         var styles = (ResourceDictionary)XamlReader.Load(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Theme.xaml")));
         Resources.MergedDictionaries.Add(styles);
+        Program.TraceStartup("Project theme parsed");
         if (!Resources.ContainsKey("SurfaceStyle") || !Resources.ContainsKey("WindowSurfaceStyle"))
             throw new InvalidOperationException("WinTP theme dictionary was not loaded.");
         UnhandledException += (_, e) =>
@@ -37,7 +45,9 @@ public partial class App : Application
     }
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        Program.TraceStartup("Create MainWindow");
         _window = new MainWindow();
         _window.Activate();
+        Program.TraceStartup("MainWindow activated");
     }
 }

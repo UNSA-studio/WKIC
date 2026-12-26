@@ -31,10 +31,12 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
+        Program.TraceStartup("Create native window shell");
         Root = new Grid();
         Content = Root;
         Title = Program.AppTitle;
         BuildShell();
+        Program.TraceStartup("Native window shell created");
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "assets", "app.ico"));
         var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary);
