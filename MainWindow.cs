@@ -366,14 +366,24 @@ public sealed partial class MainWindow : Window
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollMode = ScrollMode.Enabled,
         HorizontalScrollMode = ScrollMode.Disabled, ZoomMode = ZoomMode.Disabled, Padding = new Thickness(0, 0, 8, 8)
     };
-    private static Border Card(UIElement content) => new()
+    private static Border Card(UIElement content)
     {
-        Child = content, Style = (Style)Application.Current.Resources["SurfaceStyle"]
-    };
+        return new Border
+        {
+            Child = content,
+            Padding = new Thickness(16),
+            CornerRadius = new CornerRadius(8),
+            BorderThickness = new Thickness(1),
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Gray)
+        };
+    }
     private static Button Button(string title, Action click, bool accent = false)
     {
         var button = new Button { Content = title, MinHeight = 40, Padding = new Thickness(18, 8, 18, 8) };
-        if (accent) button.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
+        // WinUI's default Button template supplies native hover/pressed states.
+        // Do not force an application resource style in unpackaged mode.
+        if (accent) button.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
         button.Click += (_, _) => click();
         return button;
     }

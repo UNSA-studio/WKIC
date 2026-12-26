@@ -46,6 +46,6 @@ public sealed partial class MainWindow
         content.Children.Add(PageContent);
         Nav.Content = content;
         Root.Children.Add(Nav);
-        Root.Style = (Style)Application.Current.Resources["WindowSurfaceStyle"];
+        Root.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
     }
 }

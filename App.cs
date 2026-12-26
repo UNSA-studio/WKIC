@@ -1,19 +1,18 @@
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Markup;
 
 namespace WinTP;
 
-public partial class App : Application, IXamlMetadataProvider
+public partial class App : Application
 {
     private MainWindow _window;
-    private Microsoft.UI.Xaml.XamlTypeInfo.XamlControlsXamlMetaDataProvider _metadata;
-    private Microsoft.UI.Xaml.XamlTypeInfo.XamlControlsXamlMetaDataProvider Metadata => _metadata ??= new();
-    public IXamlType GetXamlType(Type type) => Metadata.GetXamlType(type);
-    public IXamlType GetXamlType(string fullName) => Metadata.GetXamlType(fullName);
-    public XmlnsDefinition[] GetXmlnsDefinitions() => Metadata.GetXmlnsDefinitions();
     public App()
     {
+        if (Program.SmokeMode) DebugSettings.XamlResourceReferenceFailed += (_, args) =>
+        {
+            Directory.CreateDirectory(Program.SmokeDirectory);
+            File.AppendAllText(Path.Combine(Program.SmokeDirectory, "xaml-resources.txt"), args.Message + "\n");
+        };
+        Program.TraceStartup("Application constructor entered");
         UnhandledException += (_, e) =>
         {
             _window?.ReleaseKeyboard();
@@ -21,29 +20,13 @@ public partial class App : Application, IXamlMetadataProvider
             if (Program.SmokeMode)
             {
                 Directory.CreateDirectory(Program.SmokeDirectory);
-                File.WriteAllText(Path.Combine(Program.SmokeDirectory, "ui-error.txt"), e.Exception.ToString());
-                Environment.Exit(3);
+                File.WriteAllText(Path.Combine(Program.SmokeDirectory, "unhandled.txt"), e.Exception.ToString());
+                return;
             }
             Program.ShowError("界面发生错误，键盘接管已解除：\n" + e.Message);
-            if (_window == null) Environment.Exit(3);
-            _window.Close();
+            _window?.Close();
         };
-        if (Program.SmokeMode) DebugSettings.XamlResourceReferenceFailed += (_, args) =>
-        {
-            Directory.CreateDirectory(Program.SmokeDirectory);
-            File.AppendAllText(Path.Combine(Program.SmokeDirectory, "xaml-resources.txt"), args.Message + "\n");
-        };
-        Program.TraceStartup("Application constructor: initialize resources");
-        // Application creates its ResourceDictionary before the constructor runs.
-        // Preserve the framework-owned collection and extend it explicitly.
-        Resources.MergedDictionaries.Add(new XamlControlsResources());
-        Program.TraceStartup("WinUI controls resources added; load project theme");
-        var styles = (ResourceDictionary)XamlReader.Load(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Theme.xaml")));
-        Resources.MergedDictionaries.Add(styles);
-        Program.TraceStartup("Project theme parsed");
-        if (!Resources.ContainsKey("SurfaceStyle") || !Resources.ContainsKey("WindowSurfaceStyle"))
-            throw new InvalidOperationException("WinTP theme dictionary was not loaded.");
-
+        Program.TraceStartup("Application constructor finished");
     }
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
