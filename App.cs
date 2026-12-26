@@ -1,12 +1,19 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Markup;
+using Microsoft.UI.Xaml.XamlTypeInfo;
 
 namespace WinTP;
 
-public sealed class App : Application
+public sealed class App : Application, IXamlMetadataProvider
 {
+    private readonly IXamlMetadataProvider _controlsMetadata = new XamlControlsXamlMetaDataProvider();
     private MainWindow _window;
+
+    public IXamlType GetXamlType(Type type) => _controlsMetadata.GetXamlType(type);
+    public IXamlType GetXamlType(string fullName) => _controlsMetadata.GetXamlType(fullName);
+    public XmlnsDefinition[] GetXmlnsDefinitions() => _controlsMetadata.GetXmlnsDefinitions();
+
     public App()
     {
         if (Program.SmokeMode) DebugSettings.XamlResourceReferenceFailed += (_, args) =>
@@ -30,25 +37,10 @@ public sealed class App : Application
         };
         Program.TraceStartup("Application constructor finished");
     }
+
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Program.TraceStartup("Load WinUI controls resources");
-        var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        foreach (var key in new[]
-        {
-            "AcrylicBackgroundFillColorDefaultBrush", "AcrylicBackgroundFillColorDefaultFallbackBrush",
-            "SolidBackgroundFillColorBaseBrush", "SolidBackgroundFillColorSecondaryBrush",
-            "CardBackgroundFillColorDefaultBrush", "CardBackgroundFillColorSecondaryBrush", "CardStrokeColorDefaultBrush",
-            "ControlFillColorDefaultBrush", "ControlFillColorSecondaryBrush", "ControlFillColorTertiaryBrush", "ControlFillColorDisabledBrush",
-            "ControlStrokeColorDefaultBrush", "ControlStrokeColorSecondaryBrush", "ControlStrokeColorOnAccentDefaultBrush", "ControlStrokeColorOnAccentSecondaryBrush",
-            "TextFillColorPrimaryBrush", "TextFillColorSecondaryBrush", "TextFillColorTertiaryBrush", "TextFillColorDisabledBrush",
-            "TextOnAccentFillColorPrimaryBrush", "TextOnAccentFillColorSecondaryBrush", "TextOnAccentFillColorDisabledBrush",
-            "AccentFillColorDefaultBrush", "AccentFillColorSecondaryBrush", "AccentFillColorTertiaryBrush", "AccentFillColorDisabledBrush",
-            "ControlStrongFillColorDefaultBrush", "ControlStrongFillColorDisabledBrush", "ControlStrongStrokeColorDefaultBrush"
-        }) Resources[key] = transparent;
-        Resources["ControlCornerRadius"] = new CornerRadius(4);
-        Resources["OverlayCornerRadius"] = new CornerRadius(8);
-        Resources["TabViewItemAddButtonFontSize"] = 14d;
         Resources.MergedDictionaries.Add(new XamlControlsResources());
         Program.TraceStartup("WinUI controls resources loaded");
         _window = new MainWindow();
