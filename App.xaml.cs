@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 
 namespace WinTP;
 
@@ -14,6 +15,10 @@ public partial class App : Application
         };
         Program.TraceStartup("Application constructor entered");
         InitializeComponent();
+        Resources["TabViewScrollButtonBackground"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        Resources["TabViewScrollButtonBackgroundDisabled"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        Resources["TabViewScrollButtonBackgroundPointerOver"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        Resources["TabViewScrollButtonBackgroundPressed"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         Program.TraceStartup("Application XAML resources initialized");
         UnhandledException += (_, e) =>
         {
