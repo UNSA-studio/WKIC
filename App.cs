@@ -1,5 +1,5 @@
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Controls;
 
 namespace WinTP;
 
@@ -31,23 +31,9 @@ public sealed class App : Application
     }
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        Program.TraceStartup("Populate post-launch resource fallbacks");
-        Resources["ControlCornerRadius"] = new CornerRadius(4);
-        Resources["ButtonCornerRadius"] = new CornerRadius(4);
-        Resources["TextControlCornerRadius"] = new CornerRadius(4);
-        Resources["OverlayCornerRadius"] = new CornerRadius(8);
-        Resources["TabViewItemAddButtonFontSize"] = 14d;
-        var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        foreach (var key in new[]
-        {
-            "TabViewButtonBackground", "TabViewButtonBackgroundDisabled", "TabViewButtonBackgroundPointerOver", "TabViewButtonBackgroundPressed",
-            "TabViewButtonForeground", "TabViewButtonForegroundDisabled", "TabViewButtonForegroundPointerOver", "TabViewButtonForegroundPressed",
-            "TabViewScrollButtonBackground", "TabViewScrollButtonBackgroundDisabled", "TabViewScrollButtonBackgroundPointerOver", "TabViewScrollButtonBackgroundPressed",
-            "TabViewScrollButtonForeground", "TabViewScrollButtonForegroundDisabled", "TabViewScrollButtonForegroundPointerOver", "TabViewScrollButtonForegroundPressed",
-            "TabViewItemHeaderBackground", "TabViewItemHeaderBackgroundSelected", "TabViewItemHeaderBackgroundPointerOver", "TabViewItemHeaderBackgroundPressed", "TabViewItemHeaderBackgroundDisabled",
-            "TabViewItemHeaderForeground", "TabViewItemHeaderForegroundSelected", "TabViewItemHeaderForegroundPointerOver", "TabViewItemHeaderForegroundPressed", "TabViewItemHeaderForegroundDisabled"
-        }) Resources[key] = transparent;
-        Program.TraceStartup("Create MainWindow");
+        Program.TraceStartup("Load WinUI controls resources");
+        Resources.MergedDictionaries.Add(new XamlControlsResources());
+        Program.TraceStartup("WinUI controls resources loaded");
         _window = new MainWindow();
         _window.Activate();
         Program.TraceStartup("MainWindow activated");
