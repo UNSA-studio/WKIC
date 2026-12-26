@@ -1,9 +1,8 @@
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
 
 namespace WinTP;
 
-public partial class App : Application
+public sealed class App : Application
 {
     private MainWindow _window;
     public App()
@@ -14,12 +13,6 @@ public partial class App : Application
             File.AppendAllText(Path.Combine(Program.SmokeDirectory, "xaml-resources.txt"), args.Message + "\n");
         };
         Program.TraceStartup("Application constructor entered");
-        InitializeComponent();
-        Resources["TabViewScrollButtonBackground"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        Resources["TabViewScrollButtonBackgroundDisabled"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        Resources["TabViewScrollButtonBackgroundPointerOver"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        Resources["TabViewScrollButtonBackgroundPressed"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        Program.TraceStartup("Application XAML resources initialized");
         UnhandledException += (_, e) =>
         {
             _window?.ReleaseKeyboard();
