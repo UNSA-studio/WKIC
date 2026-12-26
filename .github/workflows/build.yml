@@ -41,35 +41,20 @@ jobs:
           $publish = Join-Path $pwd 'artifacts/publish/'
           msbuild WinTP.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:PublishDir="$publish" /v:minimal 2>&1 | Tee-Object artifacts/build-log.txt
           if ($LASTEXITCODE -ne 0) { throw 'WinTP build failed' }
-          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','resources.pri','Theme.xaml','assets/app.ico','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/raylib.txt','LICENSES/DirectX-SDK-Samples.txt') {
-            if (!(Test-Path (Join-Path $publish $name))) { throw "Missing $name" }
-          }
-      - name: Start WinUI and test CPU, WARP compute, 2D, 3D, cancellation, scrolling and keyboard results
+          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','resources.pri','Theme.xaml','assets/app.ico','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/raylib.txt','LICENSES/DirectX-SDK-Samples.txt') { if (!(Test-Path (Join-Path $publish $name))) { throw "Missing $name" } }
+      - name: Start WinUI and verify performance and keyboard pages
         shell: pwsh
         run: |
           $out = Join-Path $pwd 'artifacts/ui-smoke'
           New-Item $out -ItemType Directory -Force | Out-Null
-          $exe = (Resolve-Path artifacts/publish/WinTP.exe).Path
-          $p = Start-Process -FilePath $exe -ArgumentList "--smoke-test=$out" -PassThru
+          $p = Start-Process -FilePath (Resolve-Path artifacts/publish/WinTP.exe).Path -ArgumentList "--smoke-test=$out" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'WinUI smoke test timed out' }
-          if ($p.ExitCode -ne 0 -or !(Test-Path "$out/PASS.json")) {
-            "Exit code: $($p.ExitCode)" | Set-Content artifacts/process-exit.txt
-            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue |
-              Where-Object ProviderName -in @('.NET Runtime','Application Error','Windows Error Reporting') |
-              Select-Object ProviderName,TimeCreated,Message | Format-List | Out-String | Set-Content artifacts/crash-events.txt
-            Get-ChildItem artifacts/publish -File | Select-Object Name,Length | Out-String | Set-Content artifacts/publish-files.txt
-            Get-ChildItem $out -Filter *.txt | Get-Content
-            throw "WinUI validation failed ($($p.ExitCode))"
-          }
-          if ((Get-ChildItem "$out/*.png").Count -lt 5) { throw 'Missing UI evidence' }
-          Get-Content "$out/PASS.json","$out/benchmarks.txt"
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$out/PASS.json")) { throw "WinUI validation failed ($($p.ExitCode))" }
+          if ((Get-ChildItem -Path $out -Filter '*.png').Count -lt 5) { throw 'Missing UI evidence' }
       - name: Locate installer compiler
         shell: pwsh
         run: |
-          if (!(Test-Path "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe")) {
-            choco install innosetup --yes --no-progress
-            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
-          }
+          if (!(Test-Path "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe")) { choco install innosetup --yes --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' } }
       - name: Sign Windows binaries, create installer and verify ZIP contents
         shell: pwsh
         env:
@@ -82,38 +67,20 @@ jobs:
           $installed = Join-Path $env:RUNNER_TEMP 'WinTP-check'
           $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=$installed") -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Setup failed with $($proc.ExitCode)" }
-          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinTP.dll','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt') {
-            if ((Get-FileHash "$installed/$name").Hash -ne (Get-FileHash "artifacts/publish/$name").Hash) { throw "Installation mismatch: $name" }
-          }
+          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinTP.dll','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt') { if ((Get-FileHash "$installed/$name").Hash -ne (Get-FileHash "artifacts/publish/$name").Hash) { throw "Installation mismatch: $name" } }
       - uses: actions/upload-artifact@v4
         with:
           name: WinTP
           path: artifacts/installer/*
           if-no-files-found: error
           compression-level: 0
-      - name: Record failure diagnostics
-        if: failure()
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $body = 'Commit: ' + $env:GITHUB_SHA + "`n"
-          $logs = @(Get-ChildItem artifacts -File -Filter *.txt) + @(Get-ChildItem artifacts/ui-smoke -File -Filter *.txt -ErrorAction SilentlyContinue)
-          $logs | ForEach-Object {
-            $body += "`n## " + $_.Name + "`n" + (Get-Content $_.FullName -Tail 38 | Out-String)
-          }
-          $body.Substring(0, [Math]::Min($body.Length, 45000)) | Set-Content artifacts/failure.md
-          $issue = gh issue list --repo $env:GITHUB_REPOSITORY --state open --search 'WinTP CI check failed in:title' --limit 1 --json number --jq '.[0].number'
-          if ($issue) { gh issue edit $issue --body-file artifacts/failure.md --repo $env:GITHUB_REPOSITORY }
-          else { gh issue create --title 'WinTP CI check failed' --body-file artifacts/failure.md --repo $env:GITHUB_REPOSITORY }
       - name: Retain test logs and synthetic screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: WinTP-verification
           path: |
-            artifacts/core-tests.txt
-            artifacts/build-log.txt
+            artifacts/*.txt
             artifacts/ui-smoke/*
   release:
     if: github.ref == 'refs/heads/main'
@@ -134,11 +101,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd package && sha256sum -c SHA256.txt)
+          cd package
+          sha256sum -c SHA256.txt
+          cd ..
           tag="wintp-${GITHUB_SHA::12}"
           repo="$GITHUB_REPOSITORY"
-          if ! gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
-            gh release create "$tag" -R "$repo" --draft --target "$GITHUB_SHA" --title 'Windows Test Program-WinTP 1.0.0' --notes 'Windows x64. Self-contained, self-signed. Extract the entire ZIP. Screenshots show synthetic keyboard inputs and WARP (not GPU scores).'
+          if gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
+            gh release upload "$tag" -R "$repo" package/* verification/*.png verification/PASS.json --clobber
+            gh release edit "$tag" -R "$repo" --draft=false --latest
+          else
+            gh release create "$tag" -R "$repo" package/* verification/*.png verification/PASS.json --target "$GITHUB_SHA" --title 'Windows Test Program-WinTP 1.0.0' --notes 'Windows x64. Self-contained, self-signed. Extract the entire ZIP. Screenshots show synthetic keyboard inputs and WARP (not GPU scores).' --latest
           fi
-          gh release upload "$tag" -R "$repo" package/* verification/*.png verification/PASS.json --clobber
-          gh release edit "$tag" -R "$repo" --draft=false --latest
