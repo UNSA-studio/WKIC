@@ -32,6 +32,22 @@ public sealed class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Program.TraceStartup("Load WinUI controls resources");
+        var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        foreach (var key in new[]
+        {
+            "AcrylicBackgroundFillColorDefaultBrush", "AcrylicBackgroundFillColorDefaultFallbackBrush",
+            "SolidBackgroundFillColorBaseBrush", "SolidBackgroundFillColorSecondaryBrush",
+            "CardBackgroundFillColorDefaultBrush", "CardBackgroundFillColorSecondaryBrush", "CardStrokeColorDefaultBrush",
+            "ControlFillColorDefaultBrush", "ControlFillColorSecondaryBrush", "ControlFillColorTertiaryBrush", "ControlFillColorDisabledBrush",
+            "ControlStrokeColorDefaultBrush", "ControlStrokeColorSecondaryBrush", "ControlStrokeColorOnAccentDefaultBrush", "ControlStrokeColorOnAccentSecondaryBrush",
+            "TextFillColorPrimaryBrush", "TextFillColorSecondaryBrush", "TextFillColorTertiaryBrush", "TextFillColorDisabledBrush",
+            "TextOnAccentFillColorPrimaryBrush", "TextOnAccentFillColorSecondaryBrush", "TextOnAccentFillColorDisabledBrush",
+            "AccentFillColorDefaultBrush", "AccentFillColorSecondaryBrush", "AccentFillColorTertiaryBrush", "AccentFillColorDisabledBrush",
+            "ControlStrongFillColorDefaultBrush", "ControlStrongFillColorDisabledBrush", "ControlStrongStrokeColorDefaultBrush"
+        }) Resources[key] = transparent;
+        Resources["ControlCornerRadius"] = new CornerRadius(4);
+        Resources["OverlayCornerRadius"] = new CornerRadius(8);
+        Resources["TabViewItemAddButtonFontSize"] = 14d;
         Resources.MergedDictionaries.Add(new XamlControlsResources());
         Program.TraceStartup("WinUI controls resources loaded");
         _window = new MainWindow();
