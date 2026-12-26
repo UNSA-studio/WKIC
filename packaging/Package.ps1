@@ -52,7 +52,8 @@ try {
     foreach ($rel in @('WinTP.exe','WinTP.dll','WinTP.Bench.dll','coreclr.dll','resources.pri','Theme.xaml','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','assets/app.ico','WinTP-signer.cer')) {
         if (!$archive.GetEntry($rel)) { throw "Missing portable content: $rel" }
     }
-    if (!$archive.Entries | Where-Object { $_.FullName -match '(^|/)Microsoft\.UI\.Xaml\.dll$' }) { throw 'Missing WinUI runtime Microsoft.UI.Xaml.dll in portable payload' }
+    $xamlRuntime = @($archive.Entries | Where-Object { $_.FullName -match '(^|/)Microsoft\.UI\.Xaml\.dll$' })
+    if ($xamlRuntime.Count -eq 0) { throw 'Missing WinUI runtime Microsoft.UI.Xaml.dll in portable payload' }
 } finally { $archive.Dispose() }
 Get-FileHash -Algorithm SHA256 -Path $installer,$zip | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)" } | Set-Content (Join-Path $out 'SHA256.txt') -Encoding ascii
 Log 'packaging completed'
