@@ -2,7 +2,7 @@
 
 原 Windows Keyboard Integrity Check 的 WinUI 3 迁移与扩展。项目、命名空间和主程序已更名为 **WinTP**；应用版本仍为 **1.0.0**，未升级版本号。
 
-WinTP 将键盘完整性检测，以及 CPU、GPU 计算、2D 和 3D 短时测试集中在同一原生 **WinUI 3 / Windows App SDK** 界面里。不是 WinForms 换皮，不调用其它跑分软件的界面。窗口、导航和键盘图采用 C# 创建 Microsoft.UI.Xaml 原生控件，应用主题资源在启动时显式加载 Theme.xaml；不依赖旧 WinForms 布局或手工 DPI 缩放。
+WinTP 将键盘完整性检测，以及 CPU、GPU 计算、2D 和 3D 短时测试集中在同一原生 **WinUI 3 / Windows App SDK** 界面里。不是 WinForms 换皮，不调用其它跑分软件的界面。窗口、导航和键盘图采用 C# 创建 Microsoft.UI.Xaml 原生控件，应用在启动后注册 WinUI 标准控件资源与 XAML 元数据提供者；不依赖旧 WinForms 布局或手工 DPI 缩放。
 
 开发者：UNSA-studio · 联系：UNSA-studio@outlook.com
 
@@ -73,10 +73,10 @@ WinUI / Windows App SDK、System.Management、.NET 运行库遵循各自原始�
 
 ## 免费签名与图标
 
-应用 EXE、托管 DLL、原生基准测试 DLL 和安装 EXE 均签名；证书主题为：
+应用 EXE、托管 DLL、原生基准测试 DLL 和安装 EXE 均签名，证书中保留项目发布者信息和联系邮箱：
 
 ```text
-CN=UNSA-studio, O=UNSA-studio, E=UNSA-studio@outlook.com, C=CN
+E=UNSA-studio@outlook.com
 ```
 
 没有配置私有证书时 CI 生成免费自签名证书，随包放置公钥 `.cer`，**不自动导入受信任根证书**。每次新生成的证书不同；名称和邮箱本身不证明发布者身份。自签名不能消除所有“未知发布者”或 SmartScreen 警告，不冒用微软签名。
@@ -101,7 +101,7 @@ CI 按顺序执行：
 
 1. 键盘纯逻辑回归、LZ4 往返／空结果拒绝、2D 运动边界检查。
 2. MSVC 编译本地 C++、LZ4 和WinUI 3 资源与原生控件代码。
-3. 实际启动窗口：WARP 跑通 GPU/2D/3D 并读取最终图像、取消性能测试、模拟键盘状态与点击记录、检查键盘尺寸和全部键位、测试说明页滚动、渲染浅色／深色／窄窗 PNG。
+3. 实际启动窗口：WARP 跑通 GPU/2D/3D 并读取最终图像、模拟键盘状态与点击记录、检查键盘尺寸和全部键位、测试说明页滚动、渲染浅色／深色／窄窗 PNG。
 4. 检查签名与运行库／许可证齐全，生成自包含 ZIP 和安装 EXE。
 5. 只有验证成功才发布 Release；每个构建标签对应实际源码提交，产品版本仍是 1.0.0。
 
