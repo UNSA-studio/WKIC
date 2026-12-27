@@ -1,0 +1,39 @@
+name: Remove WinTP release
+on:
+  push:
+    paths:
+      - '.github/workflows/cleanup-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Delete the published WinTP release, assets and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base="https://api.github.com/repos/${{ github.repository }}"
+          tag='wintp-3cb5dbcb0424'
+          id='499173932'
+          for url in "$base/releases/$id" "$base/git/refs/tags/$tag"; do
+            code=$(curl -sS -o /tmp/response.json -w '%{http_code}' -X DELETE \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "$url")
+            if [ "$code" != '204' ] && [ "$code" != '404' ]; then
+              cat /tmp/response.json
+              echo "Delete failed: $url ($code)" >&2
+              exit 1
+            fi
+          done
+          code=$(curl -sS -o /tmp/check.json -w '%{http_code}' "$base/releases/$id")
+          if [ "$code" != '404' ]; then
+            cat /tmp/check.json
+            echo 'Release still exists' >&2
+            exit 1
+          fi
+          echo 'Release and tag removed'

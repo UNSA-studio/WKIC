@@ -82,27 +82,3 @@ jobs:
           path: |
             artifacts/*.txt
             artifacts/ui-smoke/*
-  release:
-    if: github.ref == 'refs/heads/main'
-    needs: verify
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Check release script and failure paths without network calls
-        run: python3 tests/PublishReleaseTests.py
-      - uses: actions/download-artifact@v4
-        with:
-          name: WinTP
-          path: package
-      - uses: actions/download-artifact@v4
-        with:
-          name: WinTP-verification
-          path: verification
-      - name: Publish verified WinTP release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash packaging/Publish-Release.sh
