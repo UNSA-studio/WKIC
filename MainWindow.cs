@@ -46,9 +46,14 @@ public sealed partial class MainWindow : Window
             work.Y + Math.Max(0, (work.Height - AppWindow.Size.Height) / 2)));
         try { if (Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported()) { SystemBackdrop = new MicaBackdrop(); Root.Background = null; } } catch { /* Windows 10 keeps the native solid background. */ }
         _timer.Tick += (_, _) => PumpInput();
-        Closed += (_, _) => { _closed = true; _closing.Cancel(); ReleaseKeyboard(); _benchmarkRun?.Cancel(); };
+        Closed += (_, _) => { _closed = true; _displayTimer.Stop(); _closing.Cancel(); ReleaseKeyboard(); _benchmarkRun?.Cancel(); };
         Activated += (_, e) =>
         {
+            if (e.WindowActivationState == WindowActivationState.Deactivated)
+            {
+                EndDisplayCheck();
+                ClearHeldPointers();
+            }
             if (!Program.SmokeMode && _session.Running && e.WindowActivationState == WindowActivationState.Deactivated)
                 StopTest("窗口失去焦点，已安全归还键盘；可在结果页重新检测");
         };
@@ -74,15 +79,17 @@ public sealed partial class MainWindow : Window
     }
     private void ShowPage(string page)
     {
+        if (_page == "inspect" && page != _page) LeaveInspection();
         _page = page;
+        SelectNavigation(page);
         Heading.Text = page switch
         {
-            "bench" => "快速性能测试", "welcome" => "键盘检测说明", "inventory" => "设备与驱动",
+            "bench" => "快速性能测试", "inspect" => "验机工具", "welcome" => "键盘检测说明", "inventory" => "设备与驱动",
             "test" => "按键检测", "results" => "键盘检测结果", "settings" => "设置与许可", _ => "WinTP"
         };
         PageContent.Content = page switch
         {
-            "bench" => BenchmarksPage(), "inventory" => InventoryPage(), "test" => TestPage(), "results" => ResultsPage(),
+            "bench" => BenchmarksPage(), "inspect" => InspectionPage(), "inventory" => InventoryPage(), "test" => TestPage(), "results" => ResultsPage(),
             "settings" => SettingsPage(), _ => WelcomePage()
         };
     }
@@ -133,7 +140,7 @@ public sealed partial class MainWindow : Window
 
     private async Task CollectInventory()
     {
-        if (_collecting || _benchmarkRun != null) return;
+        if (_collecting || _benchmarkRun != null || _inspectionRun != null || _picking) return;
         _collecting = true;
         _inventory = new Inventory();
         Navigate(InventoryItem);
@@ -154,7 +161,7 @@ public sealed partial class MainWindow : Window
             _inventory.Logs.Add("采集未全部完成：" + ex.Message);
             _inventoryReady = true;
         }
-        finally { _collecting = false; }
+        finally { _collecting = false; UpdateActions(); RefreshInspection(); }
         if (!_closed && _page == "inventory") ShowPage("inventory");
         TestItem.IsEnabled = false;
     }
@@ -185,7 +192,7 @@ public sealed partial class MainWindow : Window
 
     private void StartTest()
     {
-        if (_collecting || _benchmarkRun != null) return;
+        if (_collecting || _benchmarkRun != null || _inspectionRun != null || _picking) return;
         if (!_inventoryReady && !Program.SmokeMode) { _ = CollectInventory(); return; }
         try
         {
@@ -199,7 +206,7 @@ public sealed partial class MainWindow : Window
             _session.Start(_compact);
             Navigate(TestItem);
             _capture?.Begin(_block);
-            BenchItem.IsEnabled = WelcomeItem.IsEnabled = InventoryItem.IsEnabled = ResultsItem.IsEnabled = false;
+            BenchItem.IsEnabled = InspectItem.IsEnabled = WelcomeItem.IsEnabled = InventoryItem.IsEnabled = ResultsItem.IsEnabled = false;
             _timer.Start();
             RefreshTest();
         }
@@ -207,7 +214,7 @@ public sealed partial class MainWindow : Window
         {
             ReleaseKeyboard(); _session.Stop("无法接管键盘");
             if (Program.SmokeMode) throw;
-            BenchItem.IsEnabled = WelcomeItem.IsEnabled = InventoryItem.IsEnabled = true;
+            BenchItem.IsEnabled = InspectItem.IsEnabled = WelcomeItem.IsEnabled = InventoryItem.IsEnabled = true;
             Navigate(InventoryItem);
             Program.ShowError(ex.Message);
         }
@@ -250,7 +257,7 @@ public sealed partial class MainWindow : Window
     {
         ReleaseKeyboard();
         _session.Stop(reason);
-        BenchItem.IsEnabled = WelcomeItem.IsEnabled = InventoryItem.IsEnabled = true;
+        BenchItem.IsEnabled = InspectItem.IsEnabled = WelcomeItem.IsEnabled = InventoryItem.IsEnabled = true;
         Navigate(ResultsItem);
         TestItem.IsEnabled = false;
     }
@@ -413,6 +420,7 @@ public sealed partial class MainWindow : Window
             Root.UpdateLayout();
             Root.RequestedTheme = ElementTheme.Light;
             await CheckBenchmarksAsync();
+            await CheckInspectionAsync();
             Navigate(WelcomeItem);
             await Task.Delay(250);
             Root.UpdateLayout();
@@ -445,7 +453,7 @@ public sealed partial class MainWindow : Window
             await Screenshot("results-narrow.png");
             string evidence = System.Text.Json.JsonSerializer.Serialize(new { UI = "Microsoft.UI.Xaml", KeyButtons = 104,
                 Responded = _session.Responded, ClickRecord = _detailsTitle.Text, WelcomeExtent = welcomeExtent,
-                HookInstalled = false, BlockedKeyboard = false, TestData = "synthetic fixture, not hardware certification" });
+                InspectionPages = InspectionLog.Kinds.Length, HookInstalled = false, BlockedKeyboard = false, TestData = "synthetic fixture, not hardware certification" });
             File.WriteAllText(Path.Combine(Program.SmokeDirectory, "PASS.json"), evidence);
             Close();
         }

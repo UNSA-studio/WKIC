@@ -109,12 +109,12 @@ public sealed partial class MainWindow
         _duration.IsEnabled = !running;
         foreach (var tile in _tiles.Values) tile.Toggle.IsEnabled = !running;
         _runButton.Content = running ? "停止测试" : "开始测试";
-        _runButton.IsEnabled = running || (_chosen.Count > 0 && !_collecting);
+        _runButton.IsEnabled = running || (_chosen.Count > 0 && !_collecting && _inspectionRun == null);
         _saveButton.IsEnabled = !running && _outcomes.Count > 0;
         _runBar.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         if (running) return;
         string estimate = _chosen.Count == 0 ? "请至少选择一项" : $"已选 {_chosen.Count} 项 · 计时 {_chosen.Count * Durations[_durationIndex] / 1000} 秒（另需预热）";
-        _runStatus.Text = _collecting ? "设备信息采集中，请稍候。" : string.IsNullOrEmpty(_batchMessage) ? estimate : _batchMessage + "　|　" + estimate;
+        _runStatus.Text = _inspectionRun != null ? "上一项验机任务正在收尾。" : _collecting ? "设备信息采集中，请稍候。" : string.IsNullOrEmpty(_batchMessage) ? estimate : _batchMessage + "　|　" + estimate;
     }
 
     private void DrawOutcome(TaskKind kind)
@@ -137,7 +137,7 @@ public sealed partial class MainWindow
 
     private async Task RunSelectedAsync(int milliseconds)
     {
-        if (_benchmarkRun != null || _session.Running || _collecting || _chosen.Count == 0) return;
+        if (_benchmarkRun != null || _session.Running || _collecting || _inspectionRun != null || _chosen.Count == 0) return;
         using var run = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
         _benchmarkRun = run;
         var queue = Workload.All.Where(w => _chosen.Contains(w.Kind)).ToArray();
@@ -190,7 +190,7 @@ public sealed partial class MainWindow
             }
             _batchMessage = $"已停止 · 保留 {_measurements.Count} 项完整结果";
         }
-        finally { _benchmarkRun = null; UpdateActions(); }
+        finally { _benchmarkRun = null; UpdateActions(); RefreshInspection(); }
     }
 
     private string BuildPerformanceReport()

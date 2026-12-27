@@ -42,7 +42,7 @@ jobs:
           msbuild WinTP.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:PublishDir="$publish" /v:minimal 2>&1 | Tee-Object artifacts/build-log.txt
           if ($LASTEXITCODE -ne 0) { throw 'WinTP build failed' }
           foreach ($name in 'WinTP.exe','WinTP.Bench.dll','resources.pri','Theme.xaml','assets/app.ico','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/raylib.txt','LICENSES/DirectX-SDK-Samples.txt') { if (!(Test-Path (Join-Path $publish $name))) { throw "Missing $name" } }
-      - name: Start WinUI and verify performance and keyboard pages
+      - name: Start WinUI and verify performance, inspection and keyboard pages
         shell: pwsh
         run: |
           $out = Join-Path $pwd 'artifacts/ui-smoke'
@@ -51,6 +51,10 @@ jobs:
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'WinUI smoke test timed out' }
           if ($p.ExitCode -ne 0 -or !(Test-Path "$out/PASS.json")) { throw "WinUI validation failed ($($p.ExitCode))" }
           if ((Get-ChildItem -Path $out -Filter '*.png').Count -lt 5) { throw 'Missing UI evidence' }
+          foreach ($name in 'inspection.png','inspection-narrow.png') {
+            if (!(Test-Path (Join-Path $out $name))) { throw "Missing inspection evidence: $name" }
+          }
+          if ((Get-Content (Join-Path $out 'PASS.json') -Raw | ConvertFrom-Json).InspectionPages -ne 7) { throw 'Inspection checks incomplete' }
       - name: Locate installer compiler
         shell: pwsh
         run: |
