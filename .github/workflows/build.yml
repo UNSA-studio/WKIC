@@ -6,7 +6,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  issues: write
 concurrency:
   group: wintp-${{ github.ref }}
   cancel-in-progress: true
@@ -22,7 +21,7 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - uses: microsoft/setup-msbuild@v2
-      - name: Keyboard regression checks
+      - name: Keyboard, inspection and sequence regression checks
         shell: pwsh
         run: |
           New-Item artifacts -ItemType Directory -Force | Out-Null
@@ -49,10 +48,15 @@ jobs:
           New-Item $out -ItemType Directory -Force | Out-Null
           $p = Start-Process -FilePath (Resolve-Path artifacts/publish/WinTP.exe).Path -ArgumentList "--smoke-test=$out" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'WinUI smoke test timed out' }
-          if ($p.ExitCode -ne 0 -or !(Test-Path "$out/PASS.json")) { throw "WinUI validation failed ($($p.ExitCode))" }
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$out/PASS.json")) {
+            foreach ($file in 'FAIL.txt','startup-error.txt','startup-phase.txt') {
+              if (Test-Path (Join-Path $out $file)) { Get-Content (Join-Path $out $file) -Tail 20 }
+            }
+            throw "WinUI validation failed ($($p.ExitCode))"
+          }
           if ((Get-ChildItem -Path $out -Filter '*.png').Count -lt 5) { throw 'Missing UI evidence' }
-          foreach ($name in 'inspection.png','inspection-narrow.png') {
-            if (!(Test-Path (Join-Path $out $name))) { throw "Missing inspection evidence: $name" }
+          foreach ($name in 'inspection.png','inspection-narrow.png','sequence-narrow.png','sequence-complete.png','mouse-rapid.png','inspection-report.txt') {
+            if (!(Test-Path (Join-Path $out $name) -PathType Leaf) -or (Get-Item (Join-Path $out $name)).Length -eq 0) { throw "Missing inspection evidence: $name" }
           }
           if ((Get-Content (Join-Path $out 'PASS.json') -Raw | ConvertFrom-Json).InspectionPages -ne 7) { throw 'Inspection checks incomplete' }
       - name: Locate installer compiler

@@ -78,7 +78,9 @@ public sealed partial class MainWindow
             if (ReferenceEquals(sender, _toolChoice) && _toolChoice.SelectedIndex >= 0) SelectTool((InspectionKind)_toolChoice.SelectedIndex);
         };
         _inspectionBody = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch };
-        var detail = _inspectionScroll = Scroll(_inspectionBody);
+        _inspectionScroll = Scroll(_inspectionBody);
+        _sequence = new SequencePanel(this);
+        var detail = new Grid { Children = { _inspectionScroll, _sequence.View } };
         var side = Scroll(list);
         var main = new Grid { ColumnSpacing = 12 };
         main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(205) });
@@ -102,12 +104,19 @@ public sealed partial class MainWindow
         _inspectionNote.Visibility = Visibility.Collapsed;
         _saveInspection = Button("导出验机汇总", SaveInspection, true);
         BuildTool();
-        return TwoRows(main, Stack(_inspectionNote, SplitLine(_inspectionCount, _saveInspection, 410)));
+        return TwoRows(main, Stack(_inspectionNote, SplitLine(_inspectionCount, Horizontal(_sequence.Toggle, _saveInspection), 555)));
     }
 
     private void SelectTool(InspectionKind kind)
     {
-        if (_tool == kind || _page != "inspect" || _inspectionRun != null || _picking) return;
+        if (_page != "inspect" || _inspectionRun != null || _picking) return;
+        if (SequenceVisible)
+        {
+            if (InspectionBusy) return;
+            _tool = kind;
+            ShowSequence(false);
+        }
+        else if (_tool == kind) return;
         ClearHeldPointers();
         _tool = kind;
         _toolChoice.SelectedIndex = (int)kind;
@@ -148,7 +157,7 @@ public sealed partial class MainWindow
         };
         _inspectionStatus = Text("", 15);
         _checkBar = new ProgressBar { Maximum = 100, Visibility = Visibility.Collapsed };
-        _stopCheck = Button("停止测试", () => { _inspectionRun?.Cancel(); RefreshInspection(); });
+        _stopCheck = Button("停止测试", StopInspection);
         _confirm = Button("确认正常", () => MarkTool(Finding.Confirmed));
         _suspect = Button("标记异常", () => MarkTool(Finding.Suspect));
         var verdict = Horizontal(_confirm, _suspect);
@@ -173,16 +182,18 @@ public sealed partial class MainWindow
         {
             row.Badge.Text = _inspections[kind]?.Label ?? "未测试";
             row.Item.IsEnabled = _inspectionRun == null && !_picking;
-            if (kind == _tool) row.Item.BorderBrush = _toolAccent;
+            if (!SequenceVisible && kind == _tool) row.Item.BorderBrush = _toolAccent;
             else row.Item.ClearValue(Control.BorderBrushProperty);
         }
         _toolChoice.IsEnabled = _inspectionRun == null && !_picking;
-        _toolInput.IsEnabled = idle;
-        _clearTool.IsEnabled = idle;
+        _sequence.Toggle.IsEnabled = idle;
+        _sequence.Refresh();
+        _toolInput.IsEnabled = idle && !SequenceVisible;
+        _clearTool.IsEnabled = idle && !SequenceVisible;
         RefreshExport();
-        _inspectionCount.Text = $"已记录 {_inspections.Count} / {InspectionLog.Kinds.Length} 项 · 汇总含已有跑分和键盘摘要";
-        _confirm.IsEnabled = idle && CanConfirm();
-        _suspect.IsEnabled = idle;
+        _inspectionCount.Text = $"已记录 {_inspections.Count} / {InspectionLog.Kinds.Length} 项 · 汇总含跑分和键盘摘要";
+        _confirm.IsEnabled = idle && !SequenceVisible && CanConfirm();
+        _suspect.IsEnabled = idle && !SequenceVisible;
         bool stoppable = _tool is InspectionKind.Memory or InspectionKind.Disk;
         _stopCheck.Visibility = _checkBar.Visibility = _inspectionRun != null && stoppable ? Visibility.Visible : Visibility.Collapsed;
         _stopCheck.IsEnabled = _inspectionRun is { IsCancellationRequested: false };
@@ -195,14 +206,14 @@ public sealed partial class MainWindow
     {
         InspectionKind.Display => _patternsSeen.Count == Patterns.Length,
         InspectionKind.Audio => _channelsPlayed == 3 && _inspections[_tool]?.State is Finding.Waiting or Finding.Suspect,
-        InspectionKind.Mouse => _mouse.HasClick && _mouse.Held == 0,
+        InspectionKind.Mouse => _mouse.CanConfirm,
         InspectionKind.Touch => _touch.Coverage == TouchSample.Cells && _touch.Active == 0,
         _ => false
     };
 
     private void MarkTool(Finding verdict)
     {
-        if (InspectionBusy || (verdict == Finding.Confirmed && !CanConfirm())) return;
+        if (InspectionBusy || SequenceVisible || (verdict == Finding.Confirmed && !CanConfirm())) return;
         var record = _inspections[_tool];
         _inspections.Record(_tool, new(verdict, record?.Detail ?? "人工标记：设备没有反馈或无法使用。"));
         RefreshInspection();
@@ -210,7 +221,7 @@ public sealed partial class MainWindow
 
     private void ResetTool()
     {
-        if (InspectionBusy) return;
+        if (InspectionBusy || SequenceVisible) return;
         switch (_tool)
         {
             case InspectionKind.Mouse: _mouse = new(); break;
@@ -228,6 +239,7 @@ public sealed partial class MainWindow
         _inspectionRun?.Cancel();
         EndDisplayCheck(); ClearHeldPointers();
         _tools.Clear(); _inspectionBody = null; _toolChoice = null; _inspectionStatus = null;
+        _sequence = null;
         _inspectionScroll = null; _observation = null; _toolInput = null; _openDisplay = null;
         _touchText = _mouseText = null; _inspectionCount = _inspectionNote = null;
         _clearTool = _confirm = _suspect = _saveInspection = _stopCheck = null; _checkBar = null;

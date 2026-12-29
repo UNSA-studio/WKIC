@@ -59,4 +59,5 @@ Check(session.Required == 87 && session.Responded == 0, "excluded keys do not ch
 session.Start(); session.Handle(Input(0x1B, 1, true)); session.Start();
 Check(session.Running && !session.Target.IsDown && session.Target.DownCount == 0 && session.Ended == default, "restart during a held key clears the old session");
 InspectionTests.Run(Check);
+await InspectionSequenceTests.Run(Check);
 Console.WriteLine($"All {passed} regression checks passed.");

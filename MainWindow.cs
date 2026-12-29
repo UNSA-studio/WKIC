@@ -451,6 +451,7 @@ public sealed partial class MainWindow : Window
             AppWindow.Resize(new SizeInt32(820, 700));
             await Task.Delay(300);
             await Screenshot("results-narrow.png");
+            VerifyInspectionExport();
             string evidence = System.Text.Json.JsonSerializer.Serialize(new { UI = "Microsoft.UI.Xaml", KeyButtons = 104,
                 Responded = _session.Responded, ClickRecord = _detailsTitle.Text, WelcomeExtent = welcomeExtent,
                 InspectionPages = InspectionLog.Kinds.Length, HookInstalled = false, BlockedKeyboard = false, TestData = "synthetic fixture, not hardware certification" });

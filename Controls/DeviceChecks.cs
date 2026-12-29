@@ -9,39 +9,9 @@ public sealed partial class MainWindow
     private int _channelsPlayed, _gain = 6, _memoryMiB = 64, _fileMiB = 32;
     private string _testDirectory;
 
-    private async Task RunInspectionAsync(string start,
-        Func<CancellationToken, IProgress<CheckProgress>, InspectionRecord> check)
-    {
-        if (InspectionBusy || _page != "inspect" || _closed) return;
-        var kind = _tool;
-        using var run = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
-        _inspectionRun = run;
-        _checkBar.Value = 0;
-        _inspections.Record(kind, new(Finding.Running, start));
-        RefreshInspection();
-        var progress = new Progress<CheckProgress>(item =>
-        {
-            if (_closed || _inspectionRun != run || run.IsCancellationRequested || _page != "inspect" || _tool != kind) return;
-            _checkBar.Value = item.Percent;
-            _inspectionStatus.Text = $"{item.Phase} · {item.Percent}%";
-        });
-        try
-        {
-            var record = await Task.Run(() => check(run.Token, progress), run.Token);
-            run.Token.ThrowIfCancellationRequested();
-            _inspections.Record(kind, record);
-        }
-        catch (OperationCanceledException) { _inspections.Record(kind, new(Finding.Canceled, "本次未完成，不计为通过。")); }
-        catch (Exception ex)
-        {
-            _inspections.Record(kind, new(Finding.Failed, ex.Message));
-        }
-        finally
-        {
-            _inspectionRun = null;
-            RefreshInspection(); UpdateActions();
-        }
-    }
+    private Task RunInspectionAsync(string start,
+        Func<CancellationToken, IProgress<CheckProgress>, InspectionRecord> check) =>
+        RunStepsAsync([new CheckStep(_tool, start, check)], false);
 
     private FrameworkElement AudioTool()
     {
@@ -74,23 +44,33 @@ public sealed partial class MainWindow
 
     private FrameworkElement BatteryTool() => Stack(
         Text("读取 Windows 提供的电池组快照，不进行充放电压测。插拔电源后可重新读取。"),
-        Button("读取电池状态", async () => await RunInspectionAsync("正在读取电池…", (_, _) => InspectionDevices.ReadBattery()), true),
+        Button("读取电池状态", async () => await RunStepsAsync([InspectionDevices.BatteryStep()], false), true),
         Text("满充 / 设计是容量比，不是寿命承诺。电池固件可能缺报数据或报告大于 100% 的数值。", 13));
 
-    private Task CheckBufferAsync(bool disk, int size, string folder)
+    private Task CheckBufferAsync(bool disk, int size, string folder) =>
+        RunStepsAsync([InspectionDevices.BufferStep(disk, size, folder)], false);
+
+    private async Task<string> PickInspectionFolderAsync()
     {
-        return RunInspectionAsync("检查可用空间…", (token, progress) =>
+        if (InspectionBusy || _closed || _page != "inspect") return null;
+        var view = _inspectionBody;
+        _picking = true; RefreshInspection();
+        try
         {
-            if (disk)
+            var result = await new FolderPicker(AppWindow.Id).PickSingleFolderAsync();
+            if (_closed || _page != "inspect" || view != _inspectionBody) return null;
+            return result?.Path;
+        }
+        catch (Exception ex)
+        {
+            if (!_closed && view == _inspectionBody)
             {
-                string root = InspectionDevices.CheckFolder(folder, size);
-                var stats = BufferChecks.CheckFile(folder, size, token, progress);
-                return new(Finding.Matched, $"{root} · {stats.MiB} MiB 临时文件回读一致\n顺序写入 {stats.WriteRate:N1} MiB/s · 读取 {stats.ReadRate:N1} MiB/s（含系统缓存）");
+                _inspectionNote.Text = "未能选择文件夹：" + ex.Message;
+                _inspectionNote.Visibility = Visibility.Visible;
             }
-            InspectionDevices.CheckAvailableMemory(size);
-            BufferChecks.CheckMemory(size, token, progress);
-            return new(Finding.Matched, $"{size} MiB 缓冲区 · 4 轮写入与逐字核对，未发现差异。");
-        });
+            return null;
+        }
+        finally { _picking = false; RefreshInspection(); UpdateActions(); }
     }
 
     private FrameworkElement BufferTool(bool disk)
@@ -118,18 +98,11 @@ public sealed partial class MainWindow
         start.IsEnabled = _testDirectory != null;
         var browse = Button("选择文件夹", async () =>
         {
-            if (InspectionBusy) return;
-            _picking = true; RefreshInspection();
-            try
-            {
-                var result = await new FolderPicker(AppWindow.Id).PickSingleFolderAsync();
-                if (result == null || _closed || _page != "inspect" || _tool != InspectionKind.Disk) return;
-                _testDirectory = result.Path;
-                selected.Text = _testDirectory;
-                start.IsEnabled = !string.IsNullOrEmpty(_testDirectory);
-            }
-            catch (Exception ex) { _inspections.Record(InspectionKind.Disk, new(Finding.Failed, "未能选择文件夹：" + ex.Message)); }
-            finally { _picking = false; RefreshInspection(); }
+            var path = await PickInspectionFolderAsync();
+            if (path == null) return;
+            _testDirectory = path;
+            selected.Text = path;
+            start.IsEnabled = !string.IsNullOrEmpty(path);
         });
         return Stack(Text("选择要测的本地盘或移动盘文件夹。只新建一个临时文件，写入、刷盘、回读比对后自动清理，至少预留 128 MiB。"),
             SplitLine(selected, browse, 395), line, Text("会产生所选容量的实际写入。读取可能命中系统缓存，不能当作裸盘速度或磁盘健康结论。", 13));

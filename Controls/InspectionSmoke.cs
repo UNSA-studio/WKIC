@@ -74,9 +74,15 @@ public sealed partial class MainWindow
             if (_toolChoice.Visibility != Visibility.Visible || _toolInput.ActualWidth <= 0 || _inspections.Count != 2)
                 throw new InvalidOperationException("窄窗无法选择验机工具或检测记录丢失");
             await Screenshot("inspection-narrow.png");
+            ShowSequence(true);
+            Root.UpdateLayout();
+            if (!SequenceVisible || _sequence.View.ActualWidth <= 0 || !_sequence.Toggle.IsEnabled)
+                throw new InvalidOperationException("窄窗无法打开连续检查");
+            await Screenshot("sequence-narrow.png");
         }
         finally { AppWindow.Resize(previous); }
         await Task.Delay(180);
+        await CheckSequenceAsync();
         Program.TraceStartup("Inspection: passed");
     }
 }

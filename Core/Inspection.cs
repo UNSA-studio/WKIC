@@ -40,10 +40,16 @@ internal sealed class InspectionLog
         if (value.Length == 0) _notes.Remove(kind);
         else _notes[kind] = value;
     }
-    internal void Clear(InspectionKind kind) { _records.Remove(kind); _notes.Remove(kind); }
+    internal string LastBatch { get; set; }
+    internal void Clear(InspectionKind kind)
+    {
+        _records.Remove(kind); _notes.Remove(kind);
+        if (kind is InspectionKind.Memory or InspectionKind.Disk or InspectionKind.Battery) LastBatch = null;
+    }
 
     internal void WriteTo(StringBuilder text)
     {
+        if (LastBatch != null) text.AppendLine(LastBatch).AppendLine().AppendLine("各项最近记录");
         foreach (var kind in Kinds)
         {
             var r = this[kind];
@@ -66,11 +72,20 @@ internal sealed class MouseSample
     internal int Right { get; private set; }
     internal bool HasClick => _ups.Any(count => count > 0);
     internal int Held => _held;
-    internal bool Press(int index)
+    // Compare the two down timestamps only after both clicks have matching ups.
+    // PointerPoint.Timestamp is in microseconds, not milliseconds or UI dispatch time.
+    internal const int RapidMs = 50;
+    private readonly ulong?[] _started = new ulong?[5], _lastClick = new ulong?[5];
+    private readonly int[] _rapid = new int[5];
+    internal int RapidCount => _rapid.Sum();
+    internal ulong? ShortestUs { get; private set; }
+    internal bool CanConfirm => HasClick && Held == 0 && _downs.SequenceEqual(_ups);
+    internal bool Press(int index, ulong? timestampUs = null)
     {
         if ((uint)index >= 5 || (_held & 1 << index) != 0) return false;
         _held |= 1 << index;
         _downs[index]++;
+        _started[index] = timestampUs;
         return true;
     }
     internal bool Release(int index)
@@ -78,16 +93,39 @@ internal sealed class MouseSample
         if ((uint)index >= 5 || (_held & 1 << index) == 0) return false;
         _held &= ~(1 << index);
         _ups[index]++;
+        if (_started[index] is ulong now && _lastClick[index] is ulong previous && now >= previous)
+        {
+            ulong gap = now - previous;
+            ShortestUs = Math.Min(ShortestUs ?? gap, gap);
+            if (gap <= RapidMs * 1000UL) _rapid[index]++;
+        }
+        _lastClick[index] = _started[index];
+        _started[index] = null;
         return true;
     }
-    internal void LostCapture() => _held = 0;
+    internal void LostCapture()
+    {
+        _held = 0;
+        Array.Clear(_started);
+        Array.Clear(_lastClick);
+    }
     internal void Wheel(int delta, bool horizontal)
     {
         if (horizontal) { if (delta > 0) Right += delta; else Left -= delta; }
         else { if (delta > 0) Up += delta; else Down -= delta; }
     }
-    internal string Describe() => "按下 / 松开：" + string.Join("　", Names.Select((name, i) => $"{name} {_downs[i]}/{_ups[i]}")) +
-        $"\n滚轮累计增量：上 {Up}　下 {Down}　左 {Left}　右 {Right}";
+    internal string Describe()
+    {
+        string text = "按下 / 松开：" + string.Join("　", Names.Select((name, i) => $"{name} {_downs[i]}/{_ups[i]}")) +
+            $"\n滚轮累计增量：上 {Up}　下 {Down}　左 {Left}　右 {Right}";
+        if (ShortestUs is ulong gap) text += $"\n同键最短间隔 {gap / 1000d:0.###} ms";
+        if (RapidCount > 0)
+        {
+            var hits = Names.Select((n, i) => _rapid[i] > 0 ? $"{n} × {_rapid[i]}" : null).Where(s => s != null);
+            text += $"\n建议复测：短间隔连击（≤ {RapidMs} ms）· " + string.Join("、", hits);
+        }
+        return text;
+    }
 }
 
 internal sealed class TouchSample

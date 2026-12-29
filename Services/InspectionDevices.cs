@@ -27,7 +27,33 @@ internal static class InspectionDevices
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetDiskFreeSpaceExW(string directory, out ulong available, out ulong total, out ulong free);
 
-    internal static void CheckAvailableMemory(int size)
+    internal static IReadOnlyList<CheckStep> Plan(CheckSelection selection)
+    {
+        if (selection.BlockedReason is string error) throw new ArgumentException(error, nameof(selection));
+        var steps = new List<CheckStep>();
+        if (selection.MemoryMiB is int ram) steps.Add(BufferStep(false, ram, null));
+        if (selection.Battery) steps.Add(BatteryStep());
+        if (selection.DiskMiB is int disk) steps.Add(BufferStep(true, disk, selection.Folder));
+        return steps;
+    }
+
+    internal static CheckStep BatteryStep() => new(InspectionKind.Battery, "正在读取电池…", (_, _) => ReadBattery());
+
+    internal static CheckStep BufferStep(bool disk, int size, string folder) => new(
+        disk ? InspectionKind.Disk : InspectionKind.Memory, "检查可用空间…", (token, progress) =>
+        {
+            if (disk)
+            {
+                string root = CheckFolder(folder, size);
+                var stats = BufferChecks.CheckFile(folder, size, token, progress);
+                return new(Finding.Matched, $"{root} · {stats.MiB} MiB 临时文件回读一致\n顺序写入 {stats.WriteRate:N1} MiB/s · 读取 {stats.ReadRate:N1} MiB/s（含系统缓存）");
+            }
+            CheckAvailableMemory(size);
+            BufferChecks.CheckMemory(size, token, progress);
+            return new(Finding.Matched, $"{size} MiB 缓冲区 · 4 轮写入与逐字核对，未发现差异。");
+        });
+
+    private static void CheckAvailableMemory(int size)
     {
         var status = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
         if (!GlobalMemoryStatusEx(ref status)) throw new Win32Exception(Marshal.GetLastWin32Error());

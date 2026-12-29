@@ -70,8 +70,13 @@ internal static class Report
             if (error != 0) throw new InvalidOperationException($"保存对话框错误 0x{error:X}");
             return null;
         }
-        File.WriteAllText(file.ToString(), content, new UTF8Encoding(true));
-        return file.ToString();
+        return WriteText(file.ToString(), content);
+    }
+
+    internal static string WriteText(string path, string content)
+    {
+        File.WriteAllText(path, content, new UTF8Encoding(true));
+        return path;
     }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct OpenFileName

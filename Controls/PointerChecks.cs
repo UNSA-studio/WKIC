@@ -22,6 +22,12 @@ public sealed partial class MainWindow
         RefreshInspection();
     }
 
+    private void RecordMouseSample()
+    {
+        _inspections.Record(InspectionKind.Mouse, new(Finding.Waiting, _mouse.Describe()));
+        RefreshInspection();
+    }
+
     private FrameworkElement MouseTool()
     {
         var caption = _mouseText = Text("请在此区域按键、滚动或同时按住多个键", 16);
@@ -35,16 +41,17 @@ public sealed partial class MainWindow
             Child = caption, Padding = new Thickness(12)
         };
         var sample = _mouse;
+        bool CurrentPad() => _page == "inspect" && !SequenceVisible && _tool == InspectionKind.Mouse &&
+            sample == _mouse && ReferenceEquals(caption, _mouseText) && !InspectionBusy;
         void Record()
         {
             string[] names = { "左键", "右键", "中键", "侧键 1", "侧键 2" };
             caption.Text = sample.Held == 0 ? "无按键按住" : "按住：" + string.Join(" + ", names.Where((_, i) => (sample.Held & 1 << i) != 0));
-            _inspections.Record(InspectionKind.Mouse, new(Finding.Waiting, sample.Describe()));
-            RefreshInspection();
+            RecordMouseSample();
         }
         void ButtonChange(object sender, PointerRoutedEventArgs e)
         {
-            if (_page != "inspect" || _tool != InspectionKind.Mouse || sample != _mouse || InspectionBusy) return;
+            if (!CurrentPad()) return;
             var point = e.GetCurrentPoint(pad);
             if (point.PointerDeviceType != PointerDeviceType.Mouse) return;
             var update = point.Properties.PointerUpdateKind;
@@ -60,14 +67,14 @@ public sealed partial class MainWindow
             if (index < 0) return;
             bool down = update is PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.RightButtonPressed or
                 PointerUpdateKind.MiddleButtonPressed or PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton2Pressed;
-            if (down ? !sample.Press(index) : !sample.Release(index)) return;
+            if (down ? !sample.Press(index, point.Timestamp) : !sample.Release(index)) return;
             e.Handled = true;
             if (down) pad.CapturePointer(e.Pointer);
             Record();
         }
         void Lost(object sender, PointerRoutedEventArgs e)
         {
-            if (e.Pointer.PointerDeviceType == PointerDeviceType.Mouse && sample == _mouse && sample.Held != 0)
+            if (CurrentPad() && e.Pointer.PointerDeviceType == PointerDeviceType.Mouse && sample.Held != 0)
             {
                 sample.LostCapture(); caption.Text = "失去捕获 · 未补计松开"; RefreshInspection();
             }
@@ -79,14 +86,14 @@ public sealed partial class MainWindow
         pad.PointerWheelChanged += (_, e) =>
         {
             var point = e.GetCurrentPoint(pad);
-            if (point.PointerDeviceType != PointerDeviceType.Mouse || sample != _mouse || InspectionBusy) return;
+            if (!CurrentPad() || point.PointerDeviceType != PointerDeviceType.Mouse) return;
             var properties = point.Properties;
             sample.Wheel(properties.MouseWheelDelta, properties.IsHorizontalMouseWheel);
             e.Handled = true; Record();
         };
         pad.RightTapped += (_, e) => e.Handled = true;
         return Stack(Text("在下方区域试左、右、中键、两个侧键和滚轮。对照按下与松开次数，看是否漏按或多触发。"), pad,
-            Text("滚轮记录系统原始增量，不是固定格数。完成至少一组按下和松开后可人工确认。", 13));
+            Text($"请慢速单击。两次完整点击的按下间隔 ≤ {MouseSample.RapidMs} ms 会提示复测，不直接判坏。滚轮显示原始增量。若松开次数缺失，请重置后再试。", 13));
     }
 
     private FrameworkElement TouchTool()
@@ -113,7 +120,8 @@ public sealed partial class MainWindow
             RefreshInspection();
         }
         bool Valid(PointerRoutedEventArgs e) => e.Pointer.PointerDeviceType == PointerDeviceType.Touch &&
-            _tool == InspectionKind.Touch && _page == "inspect" && sample == _touch && !InspectionBusy;
+            _tool == InspectionKind.Touch && _page == "inspect" && !SequenceVisible &&
+            ReferenceEquals(label, _touchText) && sample == _touch && !InspectionBusy;
         bool Visit(PointerPoint point)
         {
             int hit = sample.Visit(point.PointerId, point.Position.X / pad.ActualWidth, point.Position.Y / pad.ActualHeight);
