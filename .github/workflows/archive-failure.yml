@@ -1,0 +1,57 @@
+name: Archive failed WinTP logs
+on:
+  workflow_run:
+    workflows: [WinTP]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/archive-failure.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wintp-failure-log
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Retrieve failed build logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          id=$SOURCE_RUN
+          if [ -z "$id" ]; then
+            id=$(gh run list --workflow build.yml --branch main --status failure --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          fi
+          if [ -z "$id" ]; then echo 'No failed run'; exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" > /tmp/source-run.json
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.conclusion == "failure" and .head_branch == "main" and .head_repository.full_name == $repo and .path == ".github/workflows/build.yml"' /tmp/source-run.json
+          echo '# WinTP CI failure log' > BUILD_FAILURE_LOG.md
+          jq -r '.html_url, .head_sha, .conclusion' /tmp/source-run.json >> BUILD_FAILURE_LOG.md
+          gh run view "$id" --log >> BUILD_FAILURE_LOG.md
+      - name: Commit diagnostic text only
+        run: |
+          git config user.name 'CI Bot'
+          git config user.email 'ci@example.invalid'
+          if [ ! -f BUILD_FAILURE_LOG.md ]; then exit 0; fi
+          git add -- BUILD_FAILURE_LOG.md
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'ci: archive failing WinTP log [skip ci]'
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
