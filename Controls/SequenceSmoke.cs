@@ -96,6 +96,7 @@ public sealed partial class MainWindow
         _mouse.Press(1, 2_000_000); RecordMouseSample(); ClearHeldPointers();
         if (_confirm.IsEnabled) throw new InvalidOperationException("缺少抬起记录时仍允许确认正常。");
         _observation.Text = "模拟鼠标复测 · synthetic";
+        if (_inspections.Note(InspectionKind.Mouse) != _observation.Text) throw new InvalidOperationException("备注必须同步保存");
         Root.UpdateLayout();
         await Screenshot("mouse-rapid.png");
     }

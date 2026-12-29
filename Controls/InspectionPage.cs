@@ -149,7 +149,7 @@ public sealed partial class MainWindow
             HorizontalAlignment = HorizontalAlignment.Stretch, TextWrapping = TextWrapping.Wrap
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_observation, "验机备注");
-        _observation.TextChanged += (sender, _) =>
+        _observation.TextChanging += (sender, _) =>
         {
             if (!ReferenceEquals(sender, _observation) || _page != "inspect") return;
             _inspections.SetNote(kind, _observation.Text);
