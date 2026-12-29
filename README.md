@@ -13,6 +13,7 @@ WinTP 将七项验机工具、键盘完整性检测和 CPU、GPU 计算、2D、3
 - `WinTP-Setup-x64.exe`：包含运行库的完整安装程序。
 - `WinTP-portable-x64.zip`：完整解压后运行 `WinTP.exe`。**不能只复制 EXE**；需要同目录中的 `.NET`、WinUI、`resources.pri`、`Theme.xaml` 和 `WinTP.Bench.dll` 等文件。
 - `SHA256.txt`：对应两种交付包的 SHA-256。
+- CI 验证通过后，同一提交的 `WinTP-Setup-x64.exe`、`WinTP-portable-x64.zip` 与 `SHA256.txt` 会自动提交到本仓库 `dist/`，不创建 Release 或标签。免登录直链：<https://raw.githubusercontent.com/UNSA-studio/WKIC/main/dist/WinTP-Setup-x64.exe>、<https://raw.githubusercontent.com/UNSA-studio/WKIC/main/dist/WinTP-portable-x64.zip>，校验值见 <https://raw.githubusercontent.com/UNSA-studio/WKIC/main/dist/SHA256.txt>。下载后请先核对 SHA-256。
 - CI 留存的 PNG、`PASS.json` 为自动化界面验证证据，不是实际硬件认证。
 
 要求 **Windows 10 1809 / Windows 11，x64**，图形测试要求支持 **Direct3D 11 feature level 11_0** 的显卡与驱动。当前构建与测试平台是 x64；ARM64 为源码配置，未提供已验收的 ARM64 下载。不再支持 Windows 7 / 8。

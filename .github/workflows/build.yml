@@ -90,3 +90,39 @@ jobs:
           path: |
             artifacts/*.txt
             artifacts/ui-smoke/*
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: WinTP
+          path: staging
+      - name: Publish verified packages to dist/
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd staging && sha256sum -c SHA256.txt)
+          mkdir -p dist
+          git rm -q --ignore-unmatch dist/WindowsKeyboardIntegrityCheck.exe
+          rm -f dist/WinTP-Setup-x64.exe dist/WinTP-portable-x64.zip dist/SHA256.txt
+          cp staging/SHA256.txt staging/WinTP-Setup-x64.exe staging/WinTP-portable-x64.zip dist/
+          (cd dist && sha256sum -c SHA256.txt)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist/WinTP-Setup-x64.exe dist/WinTP-portable-x64.zip dist/SHA256.txt
+          if git diff --cached --quiet; then echo "dist unchanged"; exit 0; fi
+          git commit -m "chore: publish WinTP packages [skip ci]"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
