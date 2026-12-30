@@ -50,10 +50,10 @@ Log 'creating portable ZIP'
 [IO.Compression.ZipFile]::CreateFromDirectory($payload, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
-    $dllDir = Get-ChildItem -LiteralPath $payload -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'System.Runtime.dll') } | Select-Object -First 1
+    $dllDir = Get-ChildItem -LiteralPath $payload -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'System.IO.Compression.dll') } | Select-Object -First 1
 if (!$dllDir) { throw 'Consolidated DLL folder not found' }
 Log "consolidated folder: $($dllDir.Name)"
-foreach ($rel in @('WinTP.exe','WinTP.dll','WinTP.Bench.dll','WinARP.exe','coreclr.dll','resources.pri','Theme.xaml','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','assets/app.ico','WinTP-signer.cer',($dllDir.Name + '/System.Runtime.dll'))) {
+foreach ($rel in @('WinTP.exe','WinTP.dll','WinTP.Bench.dll','WinARP.exe','coreclr.dll','resources.pri','Theme.xaml','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','assets/app.ico','WinTP-signer.cer',($dllDir.Name + '/System.IO.Compression.dll'))) {
         if (!$archive.GetEntry($rel)) { throw "Missing portable content: $rel" }
     }
 } finally { $archive.Dispose() }
