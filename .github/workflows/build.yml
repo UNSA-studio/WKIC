@@ -46,10 +46,10 @@ jobs:
         run: |
           $out = Join-Path $pwd 'artifacts/ui-smoke'
           New-Item $out -ItemType Directory -Force | Out-Null
-          $p = Start-Process -FilePath (Resolve-Path artifacts/publish/WinTP.exe).Path -ArgumentList "--smoke-test=$out" -PassThru
+          $p = Start-Process -FilePath (Resolve-Path artifacts/publish/WinTP.exe).Path -ArgumentList "--smoke-test=$out" -PassThru -RedirectStandardError "$out/stderr.txt" -RedirectStandardOutput "$out/stdout.txt"
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'WinUI smoke test timed out' }
           if ($p.ExitCode -ne 0 -or !(Test-Path "$out/PASS.json")) {
-            foreach ($file in 'FAIL.txt','startup-error.txt','startup-phase.txt') {
+            foreach ($file in 'FAIL.txt','startup-error.txt','startup-phase.txt','stderr.txt','stdout.txt') {
               if (Test-Path (Join-Path $out $file)) { Get-Content (Join-Path $out $file) -Tail 20 }
             }
             throw "WinUI validation failed ($($p.ExitCode))"
@@ -74,10 +74,10 @@ jobs:
         run: |
           $out = Join-Path $pwd 'artifacts/ui-smoke-consolidated'
           New-Item $out -ItemType Directory -Force | Out-Null
-          $p = Start-Process -FilePath (Resolve-Path artifacts/publish/WinTP.exe).Path -ArgumentList "--smoke-test=$out" -PassThru
+          $p = Start-Process -FilePath (Resolve-Path artifacts/publish/WinTP.exe).Path -ArgumentList "--smoke-test=$out" -PassThru -RedirectStandardError "$out/stderr.txt" -RedirectStandardOutput "$out/stdout.txt"
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'Consolidated layout smoke test timed out' }
           if ($p.ExitCode -ne 0 -or !(Test-Path "$out/PASS.json")) {
-            foreach ($file in 'FAIL.txt','startup-error.txt','startup-phase.txt') {
+            foreach ($file in 'FAIL.txt','startup-error.txt','startup-phase.txt','stderr.txt','stdout.txt') {
               if (Test-Path (Join-Path $out $file)) { Get-Content (Join-Path $out $file) -Tail 20 }
             }
             throw "Consolidated layout failed to start ($($p.ExitCode))"
@@ -92,7 +92,7 @@ jobs:
           Set-Content -LiteralPath (Join-Path $oldDir 'WinTP.exe') -Value 'legacy-marker'
           $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="{0}"' -f $installed), '/LANG=chinesesimplified', ('/LOG="{0}"' -f (Join-Path $pwd 'artifacts/installer-paths.txt'))) -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Setup failed with $($proc.ExitCode)" }
-          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinTP.dll','WinARP.exe','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','DLL Code files/System.Runtime.dll','DLL Code files/System.Private.CoreLib.dll') {
+          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinTP.dll','WinARP.exe','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','DLL Code files/System.Runtime.dll','System.Private.CoreLib.dll') {
             if ((Get-FileHash (Join-Path $installed $name)).Hash -ne (Get-FileHash (Join-Path 'artifacts/publish' $name)).Hash) { throw "Installation mismatch: $name" }
           }
           if (!(Test-Path (Join-Path $installed 'WinTP.deps.json'))) { throw 'Missing deps.json' }
