@@ -1,2 +1,2 @@
-b1aef271e812c9c987762cf33eececcf9e10cc9ac1844b0c94d27062fc574f61  WinTP-Setup-x64.exe
-5968a6f22200285ef801ee6c0da66ba67391b0a8b38612e0675effc9a73e597d  WinTP-portable-x64.zip
+22e2b52fa3f3545eae8ca06d4affd8040d14a0512229b140dcc2e040fabbd642  WinTP-Setup-x64.exe
+b3cbf42ffd393a2d102e35b9d650a8f2fda11277b0781ba8c3cfc5596ee0c390  WinTP-portable-x64.zip
