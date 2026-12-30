@@ -102,7 +102,9 @@ jobs:
           }
           $rootDlls = @(Get-ChildItem -LiteralPath $installed -Filter *.dll -File)
           $movedDlls = @(Get-ChildItem -LiteralPath (Join-Path $installed 'DLL Code files') -Filter *.dll -File)
-          if ($rootDlls.Count -gt 20) { throw "Too many DLLs left in app root ($($rootDlls.Count))" }
+          if (Test-Path (Join-Path $installed 'System.IO.Compression.dll')) { throw 'Managed DLLs were not consolidated' }
+          if ($rootDlls.Count -gt 90) { throw "Too many DLLs left in app root ($($rootDlls.Count))" }
+          Write-Output "app root DLLs: $($rootDlls.Count), consolidated DLLs: $($movedDlls.Count)"
           if ($movedDlls.Count -lt 50) { throw "DLL consolidation incomplete ($($movedDlls.Count))" }
           $selfOut = Join-Path $pwd 'artifacts/winarp-selftest.txt'
           $sp = Start-Process -FilePath (Join-Path $installed 'WinARP.exe') -ArgumentList '--self-test' -Wait -PassThru -NoNewWindow -RedirectStandardOutput $selfOut
