@@ -2,8 +2,6 @@ using System;
 using System.IO;
 using System.Reflection;
 
-namespace WinTP.Hook;
-
 internal class StartupHook
 {
     private const string Folder = "DLL Code files";

@@ -63,7 +63,7 @@ $rc = Get-Content -LiteralPath $rcPath -Raw | ConvertFrom-Json
 if (!$rc.runtimeOptions.configProperties) {
     $rc.runtimeOptions | Add-Member -NotePropertyName configProperties -NotePropertyValue ([pscustomobject]@{}) -Force
 }
-$rc.runtimeOptions.configProperties | Add-Member -NotePropertyName STARTUP_HOOKS -NotePropertyValue 'WinTP.Hook=WinTP.Hook.StartupHook' -Force
+$rc.runtimeOptions.configProperties | Add-Member -NotePropertyName STARTUP_HOOKS -NotePropertyValue 'WinTP.Hook' -Force
 [IO.File]::WriteAllText($rcPath, ($rc | ConvertTo-Json -Depth 30), (New-Object System.Text.UTF8Encoding($false)))
 Write-Output "Consolidated $($moved.Count) managed assemblies into $subName"
 Write-Output (($moved | Sort-Object) -join ', ')
