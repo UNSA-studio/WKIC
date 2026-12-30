@@ -44,6 +44,11 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new SizeInt32(Math.Min(1260, work.Width - 30), Math.Min(920, work.Height - 30)));
         AppWindow.Move(new PointInt32(work.X + Math.Max(0, (work.Width - AppWindow.Size.Width) / 2),
             work.Y + Math.Max(0, (work.Height - AppWindow.Size.Height) / 2)));
+        // 默认最大化（带标题栏的普通最大化窗口，不是无边框全屏，触屏也能正常退出）。
+        if (!Program.SmokeMode && AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+        {
+            presenter.Maximize();
+        }
         try { if (Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported()) { SystemBackdrop = new MicaBackdrop(); Root.Background = null; } } catch { /* Windows 10 keeps the native solid background. */ }
         _timer.Tick += (_, _) => PumpInput();
         Closed += (_, _) => { _closed = true; _displayTimer.Stop(); _closing.Cancel(); ReleaseKeyboard(); _benchmarkRun?.Cancel(); };

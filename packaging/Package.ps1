@@ -8,6 +8,7 @@ $log = Join-Path $parent 'package.txt'
 function Log([string]$message) { $message | Tee-Object -FilePath $log -Append }
 trap { $_ | Out-String | Tee-Object -FilePath $log -Append; throw }
 Log "payload=$payload"
+& (Join-Path $PSScriptRoot 'Consolidate-ManagedDlls.ps1') -PublishPath $payload | Tee-Object -FilePath $log -Append
 if ($env:SIGNING_PFX) {
     Log 'loading configured PFX'
     $file = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()+'.pfx')
@@ -34,7 +35,7 @@ function Sign-File([string]$path) {
     if ($sig.Status -eq 'HashMismatch' -or $sig.Status -eq 'NotSigned' -or $sig.Status -eq 'Incompatible') { throw "Invalid Authenticode signature: $path ($($sig.Status))" }
     "$(Split-Path $path -Leaf) : $($sig.Status) : $($sig.SignerCertificate.Subject)" | Add-Content -LiteralPath $signatureLog
 }
-foreach ($name in @('WinTP.exe','WinTP.Bench.dll','WinTP.dll')) { Sign-File (Join-Path $payload $name) }
+foreach ($name in @('WinTP.exe','WinTP.Bench.dll','WinTP.dll','WinARP.exe')) { Sign-File (Join-Path $payload $name) }
 $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
 if (!(Test-Path $iscc)) { throw 'Install Inno Setup 6.3 or newer' }
 Log 'building Inno Setup installer'
@@ -49,7 +50,7 @@ Log 'creating portable ZIP'
 [IO.Compression.ZipFile]::CreateFromDirectory($payload, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
-    foreach ($rel in @('WinTP.exe','WinTP.dll','WinTP.Bench.dll','coreclr.dll','resources.pri','Theme.xaml','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','assets/app.ico','WinTP-signer.cer')) {
+    foreach ($rel in @('WinTP.exe','WinTP.dll','WinTP.Bench.dll','WinARP.exe','coreclr.dll','resources.pri','Theme.xaml','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','assets/app.ico','WinTP-signer.cer','DLL Code files/System.Runtime.dll')) {
         if (!$archive.GetEntry($rel)) { throw "Missing portable content: $rel" }
     }
 } finally { $archive.Dispose() }

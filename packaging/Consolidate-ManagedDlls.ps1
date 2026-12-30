@@ -1,0 +1,58 @@
+param([Parameter(Mandatory=$true)][string]$PublishPath)
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path $PublishPath).Path
+$subName = 'DLL Code files'
+$sub = Join-Path $root $subName
+
+function Test-ManagedAssembly([string]$path) {
+    $fs = [IO.File]::OpenRead($path)
+    try {
+        $br = New-Object IO.BinaryReader($fs)
+        $fs.Position = 0x3C
+        $peOffset = $br.ReadInt32()
+        if ($peOffset -le 0 -or ($peOffset + 24) -ge $fs.Length) { return $false }
+        $fs.Position = $peOffset
+        $sig = $br.ReadUInt32()
+        if ($sig -ne 0x00004550) { return $false }
+        [void]$br.ReadUInt16()
+        [void]$br.ReadUInt16()
+        [void]$br.ReadUInt32()
+        [void]$br.ReadUInt32()
+        [void]$br.ReadUInt32()
+        [void]$br.ReadUInt16()
+        [void]$br.ReadUInt16()
+        $optStart = $fs.Position
+        $magic = $br.ReadUInt16()
+        if ($magic -eq 0x10b) { $comOffset = $optStart + 96 + 14 * 8 }
+        elseif ($magic -eq 0x20b) { $comOffset = $optStart + 112 + 14 * 8 }
+        else { return $false }
+        if (($comOffset + 8) -gt $fs.Length) { return $false }
+        $fs.Position = $comOffset
+        $rva = $br.ReadUInt32()
+        $size = $br.ReadUInt32()
+        return ($rva -ne 0 -and $size -ne 0)
+    } finally { $fs.Dispose() }
+}
+
+$moved = New-Object 'System.Collections.Generic.List[string]'
+foreach ($f in Get-ChildItem -LiteralPath $root -Filter *.dll -File) {
+    if ($f.Name -like 'WinTP*') { continue }
+    if (Test-ManagedAssembly $f.FullName) { $moved.Add($f.Name) }
+}
+if ($moved.Count -eq 0) { throw 'No managed assemblies found to consolidate' }
+
+New-Item -ItemType Directory -Force -Path $sub | Out-Null
+foreach ($name in $moved) {
+    Move-Item -LiteralPath (Join-Path $root $name) -Destination (Join-Path $sub $name) -Force
+}
+
+$depsPath = Join-Path $root 'WinTP.deps.json'
+$text = [IO.File]::ReadAllText($depsPath)
+foreach ($name in $moved) {
+    $escaped = [regex]::Escape($name)
+    $text = [regex]::Replace($text, '"' + $escaped + '"', '"' + $subName + '/' + $name + '"')
+}
+[IO.File]::WriteAllText($depsPath, $text, (New-Object System.Text.UTF8Encoding($false)))
+
+Write-Output "Consolidated $($moved.Count) managed assemblies into $subName"
+Write-Output (($moved | Sort-Object) -join ', ')

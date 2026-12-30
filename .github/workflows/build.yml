@@ -40,7 +40,7 @@ jobs:
           $publish = Join-Path $pwd 'artifacts/publish/'
           msbuild WinTP.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:PublishDir="$publish" /v:minimal 2>&1 | Tee-Object artifacts/build-log.txt
           if ($LASTEXITCODE -ne 0) { throw 'WinTP build failed' }
-          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','resources.pri','Theme.xaml','assets/app.ico','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/raylib.txt','LICENSES/DirectX-SDK-Samples.txt') { if (!(Test-Path (Join-Path $publish $name))) { throw "Missing $name" } }
+          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinARP.exe','resources.pri','Theme.xaml','assets/app.ico','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/raylib.txt','LICENSES/DirectX-SDK-Samples.txt') { if (!(Test-Path (Join-Path $publish $name))) { throw "Missing $name" } }
       - name: Start WinUI and verify performance, inspection and keyboard pages
         shell: pwsh
         run: |
@@ -69,13 +69,55 @@ jobs:
           SIGNING_PFX: ${{ secrets.SIGNING_PFX }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: ./packaging/Package.ps1 -PublishPath artifacts/publish
+      - name: Verify consolidated layout still launches
+        shell: pwsh
+        run: |
+          $out = Join-Path $pwd 'artifacts/ui-smoke-consolidated'
+          New-Item $out -ItemType Directory -Force | Out-Null
+          $p = Start-Process -FilePath (Resolve-Path artifacts/publish/WinTP.exe).Path -ArgumentList "--smoke-test=$out" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'Consolidated layout smoke test timed out' }
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$out/PASS.json")) {
+            foreach ($file in 'FAIL.txt','startup-error.txt','startup-phase.txt') {
+              if (Test-Path (Join-Path $out $file)) { Get-Content (Join-Path $out $file) -Tail 20 }
+            }
+            throw "Consolidated layout failed to start ($($p.ExitCode))"
+          }
       - name: Verify installed payload in isolated runner
         shell: pwsh
         run: |
-          $installed = Join-Path $env:RUNNER_TEMP '安装测试 空格/UNSA-Studio/WinTP'
+          $installed = Join-Path $env:RUNNER_TEMP '安装测试 空格/UNSA-Studio/Windows Test Program-WinTP'
+          # 模拟旧版安装目录，用于验证迁移
+          $oldDir = Join-Path $env:RUNNER_TEMP '安装测试 空格/UNSA-Studio/WinTP'
+          New-Item -ItemType Directory -Force -Path $oldDir | Out-Null
+          Set-Content -LiteralPath (Join-Path $oldDir 'WinTP.exe') -Value 'legacy-marker'
           $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="{0}"' -f $installed), '/LANG=chinesesimplified', ('/LOG="{0}"' -f (Join-Path $pwd 'artifacts/installer-paths.txt'))) -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Setup failed with $($proc.ExitCode)" }
-          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinTP.dll','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt') { if ((Get-FileHash "$installed/$name").Hash -ne (Get-FileHash "artifacts/publish/$name").Hash) { throw "Installation mismatch: $name" } }
+          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinTP.dll','WinARP.exe','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','DLL Code files/System.Runtime.dll','DLL Code files/System.Private.CoreLib.dll') {
+            if ((Get-FileHash (Join-Path $installed $name)).Hash -ne (Get-FileHash (Join-Path 'artifacts/publish' $name)).Hash) { throw "Installation mismatch: $name" }
+          }
+          if (!(Test-Path (Join-Path $installed 'WinTP.deps.json'))) { throw 'Missing deps.json' }
+          $desktop = [Environment]::GetFolderPath('CommonDesktopDirectory')
+          foreach ($lnk in 'Windows Test Program-WinTP.lnk','Windows Automatic Repair Program-WinARP.lnk') {
+            if (!(Test-Path (Join-Path $desktop $lnk))) { throw "Missing desktop shortcut: $lnk" }
+          }
+          $rootDlls = @(Get-ChildItem -LiteralPath $installed -Filter *.dll -File)
+          $movedDlls = @(Get-ChildItem -LiteralPath (Join-Path $installed 'DLL Code files') -Filter *.dll -File)
+          if ($rootDlls.Count -gt 0 -and $rootDlls.Name -contains 'System.Runtime.dll') { throw 'Managed DLLs were not consolidated' }
+          if ($movedDlls.Count -lt 50) { throw "DLL consolidation incomplete ($($movedDlls.Count))" }
+          $selfOut = Join-Path $pwd 'artifacts/winarp-selftest.txt'
+          $sp = Start-Process -FilePath (Join-Path $installed 'WinARP.exe') -ArgumentList '--self-test' -Wait -PassThru -NoNewWindow -RedirectStandardOutput $selfOut
+          if (Test-Path $selfOut) { Get-Content $selfOut }
+          if ($sp.ExitCode -ne 0) { throw 'WinARP self-test failed' }
+          # 迁移测试：旧目录内容应被搬走并清理
+          if ((Test-Path $oldDir) -and (Test-Path (Join-Path $oldDir 'WinTP.exe'))) { throw 'Legacy directory was not migrated' }
+          # 卸载应把 WinARP 移到 ProgramData 下
+          $uninst = Join-Path $installed 'unins000.exe'
+          if (!(Test-Path $uninst)) { throw 'Missing uninstaller' }
+          $up = Start-Process $uninst -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
+          if ($up.ExitCode -ne 0) { throw "Uninstall failed with $($up.ExitCode)" }
+          $winarpOut = Join-Path $env:ProgramData 'UNSA-Studio/Windows Automatic Repair Program/WinARP.exe'
+          if (!(Test-Path $winarpOut)) { throw 'WinARP was not preserved outside app directory on uninstall' }
+          if (Test-Path (Join-Path $installed 'WinTP.exe')) { throw 'App files remained after uninstall' }
       - uses: actions/upload-artifact@v4
         with:
           name: WinTP
