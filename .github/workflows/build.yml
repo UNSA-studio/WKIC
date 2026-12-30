@@ -72,8 +72,8 @@ jobs:
       - name: Verify installed payload in isolated runner
         shell: pwsh
         run: |
-          $installed = Join-Path $env:RUNNER_TEMP 'WinTP-check'
-          $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=$installed") -Wait -PassThru
+          $installed = Join-Path $env:RUNNER_TEMP '安装测试 空格/UNSA-Studio/WinTP'
+          $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="{0}"' -f $installed), '/LANG=chinesesimplified', ('/LOG="{0}"' -f (Join-Path $pwd 'artifacts/installer-paths.txt'))) -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Setup failed with $($proc.ExitCode)" }
           foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinTP.dll','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt') { if ((Get-FileHash "$installed/$name").Hash -ne (Get-FileHash "artifacts/publish/$name").Hash) { throw "Installation mismatch: $name" } }
       - uses: actions/upload-artifact@v4

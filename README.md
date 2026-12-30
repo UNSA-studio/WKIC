@@ -144,3 +144,5 @@ tests/                     C# 与 C++ 回归检查
 packaging/                 自签名、安装器和完整包检查
 legacy/WinForms/            历史源码，不编译
 ```
+
+安装向导支持简体中文和 English；默认 Program Files / UNSA-Studio / WinTP。浏览切换父目录保留两级子目录且不重复追加。手动完整路径与 /DIR 参数原样生效；升级保留原安装位置。Windows CI 验证中文语言和中文空格安装路径。
