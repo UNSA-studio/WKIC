@@ -1,7 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$PublishPath)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path $PublishPath).Path
-$subName = 'DLL Code files'
+$subName = 'DLLCodeFiles'
 $sub = Join-Path $root $subName
 
 function Test-ManagedAssembly([string]$path) {
