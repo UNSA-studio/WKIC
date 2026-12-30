@@ -111,7 +111,6 @@ jobs:
           set -euo pipefail
           (cd staging && sha256sum -c SHA256.txt)
           mkdir -p dist
-          git rm -q --ignore-unmatch dist/WindowsKeyboardIntegrityCheck.exe
           rm -f dist/WinTP-Setup-x64.exe dist/WinTP-portable-x64.zip dist/SHA256.txt
           cp staging/SHA256.txt staging/WinTP-Setup-x64.exe staging/WinTP-portable-x64.zip dist/
           (cd dist && sha256sum -c SHA256.txt)
