@@ -45,6 +45,9 @@
     <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="Hook\WinTP.Hook.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="Program.cs;App.cs;MainWindow.cs;Benchmarks\**\*.cs;Core\**\*.cs;Controls\**\*.cs;Services\**\*.cs" />
     <Compile Include="src\DeviceInfo.cs;src\KeyboardLayout.cs;src\NativeMethods.cs" />
     <Content Include="assets\app.ico;assets\app_256.png;Theme.xaml" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
