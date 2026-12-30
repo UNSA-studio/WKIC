@@ -1,7 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$PublishPath)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path $PublishPath).Path
-$subName = 'DLLCodeFiles'
+$subName = 'DLL Code files'
 $sub = Join-Path $root $subName
 
 function Test-ManagedAssembly([string]$path) {
@@ -39,6 +39,8 @@ foreach ($f in Get-ChildItem -LiteralPath $root -Filter *.dll -File) {
     if ($f.Name -like 'WinTP*') { continue }
     # System.Private.CoreLib 由 coreclr 在启动阶段直接按根目录解析，必须留在根目录
     if ($f.Name -ieq 'System.Private.CoreLib.dll') { continue }
+    # System.Runtime 是入口方法 JIT 解析所需的门面，必须留在根目录供 host 加入 TPA
+    if ($f.Name -ieq 'System.Runtime.dll') { continue }
     if (Test-ManagedAssembly $f.FullName) { $moved.Add($f.Name) }
 }
 if ($moved.Count -eq 0) { throw 'No managed assemblies found to consolidate' }

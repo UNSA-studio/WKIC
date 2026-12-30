@@ -92,7 +92,7 @@ jobs:
           Set-Content -LiteralPath (Join-Path $oldDir 'WinTP.exe') -Value 'legacy-marker'
           $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="{0}"' -f $installed), '/LANG=chinesesimplified', ('/LOG="{0}"' -f (Join-Path $pwd 'artifacts/installer-paths.txt'))) -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Setup failed with $($proc.ExitCode)" }
-          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinTP.dll','WinARP.exe','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','DLL Code files/System.Runtime.dll','System.Private.CoreLib.dll') {
+          foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinTP.dll','WinARP.exe','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','DLL Code files/System.IO.Compression.dll','System.Private.CoreLib.dll','System.Runtime.dll') {
             if ((Get-FileHash (Join-Path $installed $name)).Hash -ne (Get-FileHash (Join-Path 'artifacts/publish' $name)).Hash) { throw "Installation mismatch: $name" }
           }
           if (!(Test-Path (Join-Path $installed 'WinTP.deps.json'))) { throw 'Missing deps.json' }
@@ -102,7 +102,7 @@ jobs:
           }
           $rootDlls = @(Get-ChildItem -LiteralPath $installed -Filter *.dll -File)
           $movedDlls = @(Get-ChildItem -LiteralPath (Join-Path $installed 'DLL Code files') -Filter *.dll -File)
-          if ($rootDlls.Count -gt 0 -and $rootDlls.Name -contains 'System.Runtime.dll') { throw 'Managed DLLs were not consolidated' }
+          if ($rootDlls.Count -gt 20) { throw "Too many DLLs left in app root ($($rootDlls.Count))" }
           if ($movedDlls.Count -lt 50) { throw "DLL consolidation incomplete ($($movedDlls.Count))" }
           $selfOut = Join-Path $pwd 'artifacts/winarp-selftest.txt'
           $sp = Start-Process -FilePath (Join-Path $installed 'WinARP.exe') -ArgumentList '--self-test' -Wait -PassThru -NoNewWindow -RedirectStandardOutput $selfOut
