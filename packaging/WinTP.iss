@@ -20,7 +20,7 @@ OutputBaseFilename=WinTP-Setup-x64
 SetupIconFile=..\assets\app.ico
 Compression=lzma2/fast
 SolidCompression=yes
-WizardStyle=modern
+WizardStyle=classic
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -48,12 +48,18 @@ Filename: "{app}\WinARP.exe"; Parameters: "--check"; Flags: nowait postinstall s
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
 [Messages]
+chinesesimplified.WizardSelectDir=选择文件夹
+english.WizardSelectDir=Select Folder
+chinesesimplified.SelectDirDesc=请选择安装文件夹
+english.SelectDirDesc=Select the installation folder
+chinesesimplified.SelectDirLabel3=请选择要安装 [name] 的文件夹，然后点击“下一步”。
+english.SelectDirLabel3=Select the folder to install [name] into, then click Next.
 english.WelcomeLabel2=This installer includes the .NET and Windows App SDK runtimes.%n%nDeveloper: UNSA-Studio%n%nWinTP will start as administrator.
 chinesesimplified.WelcomeLabel2=本安装程序包含 .NET 和 Windows App SDK 运行时。%n%n开发者：UNSA-Studio%n%nWinTP 会以管理员身份启动。
 
 [CustomMessages]
-english.SelectParent=Select a parent folder for UNSA-Studio / Windows Test Program. You may also type a complete destination.
-chinesesimplified.SelectParent=请选择安装父目录，将自动补齐 UNSA-Studio / Windows Test Program；也可手动输入完整路径。
+english.SelectParent=Select Folder
+chinesesimplified.SelectParent=选择文件夹
 english.MigrateBody=An older installation was found at:%n%n%1%n%nIt will be moved to:%n%n%2
 chinesesimplified.MigrateBody=检测到旧版本安装：%n%n%1%n%n将迁移到新目录：%n%n%2
 
