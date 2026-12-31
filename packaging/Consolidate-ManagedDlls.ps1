@@ -41,8 +41,8 @@ foreach ($f in Get-ChildItem -LiteralPath $root -Filter *.dll -File) {
     # System.Private.CoreLib 由 coreclr 在启动阶段直接按根目录解析，必须留在根目录
     if ($f.Name -ieq 'System.Private.CoreLib.dll') { continue }
     if ($f.Name -ieq 'System.Runtime.dll') { continue }
-    # CLR 宿主与 JIT 由 hostfxr 按自身路径解析，必须留在根目录
-    if ($keepRoot -contains ($f.Name.ToLowerInvariant())) { continue }
+    # 原生 DLL（WinAppSDK/WinUI 等）由 WindowsAppRuntime 按 exe 目录解析，必须留在根目录
+    if (-not (Test-ManagedAssembly $f.FullName)) { continue }
     $moved.Add($f.Name)
 }
 if ($moved.Count -eq 0) { throw 'No managed assemblies found to consolidate' }
