@@ -83,17 +83,17 @@ static bool PagefileTooSmall() {
     if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, sub.c_str(), 0, KEY_READ, &h) != ERROR_SUCCESS) return false;
     wchar_t buf[2048] = {0};
     DWORD type = 0, size = sizeof(buf);
-    bool small = false;
+    bool tinyPage = false;
     if (RegQueryValueExW(h, L"PagingFiles", nullptr, &type, (LPBYTE)buf, &size) == ERROR_SUCCESS) {
         std::wstring v(buf);
         auto p = v.find(L" ");
         if (p != std::wstring::npos) {
             DWORD mb = (DWORD)_wtoi(v.substr(p + 1).c_str());
-            if (mb > 0 && mb < 512) small = true;
+            if (mb > 0 && mb < 512) tinyPage = true;
         }
     }
     RegCloseKey(h);
-    return small;
+    return tinyPage;
 }
 
 
