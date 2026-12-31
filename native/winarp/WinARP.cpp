@@ -270,11 +270,11 @@ static std::wstring NowStamp() {
     return b;
 }
 
-static fs::path ProgramDataDir() {
+static fs::path TempBaseDir() {
     wchar_t b[MAX_PATH] = {0};
-    GetEnvironmentVariableW(L"ProgramData", b, MAX_PATH);
-    std::wstring s = b[0] ? b : L"C:" + std::wstring(1, BS) + L"ProgramData";
-    return fs::path(s) / L"UNSA-Studio" / L"WinARP";
+    GetTempPathW(MAX_PATH, b);
+    std::wstring s = b[0] ? b : L"C:" + std::wstring(1, BS) + L"Windows" + std::wstring(1, BS) + L"Temp" + std::wstring(1, BS);
+    return fs::path(s) / L"WinARP";
 }
 
 // ---------------------------------------------------------------- progress
@@ -439,9 +439,18 @@ static std::wstring SanitizeName(const std::wstring& s) {
     return r;
 }
 
+static void CleanupBackup(const fs::path& bak, std::wstring* message) {
+    std::error_code ec;
+    if (fs::exists(bak, ec)) {
+        fs::remove_all(bak, ec);
+        if (!ec && message) *message += L"（临时备份已自动删除）";
+    }
+}
+
 static void RepairWorker(ProgressCtx& ctx, DriveInfo d, int option, std::wstring* message) {
     fs::path drive(d.root);
-    fs::path bak = ProgramDataDir() / L"backup" / (SanitizeName(d.deviceCode) + L"-" + NowStamp());
+    std::error_code tmpEc;
+    fs::path bak = TempBaseDir() / L"backup" / (SanitizeName(d.deviceCode) + L"-" + NowStamp());
     bool verify = option >= 201;
     bool deep = option == 202;
     if (deep) {
@@ -476,18 +485,20 @@ static void RepairWorker(ProgressCtx& ctx, DriveInfo d, int option, std::wstring
     if (v.total > 0 && v.matched == v.total) {
         ctx.ok = true;
         *message = L"修复完成，全部 " + std::to_wstring(v.total) + L" 个文件校验通过。";
+        CleanupBackup(bak, message);
         return;
     }
     if (!v.bad.empty() && v.matched > 0) {
         int restored = RestoreFromBackup(drive, bak, v.bad);
         ctx.ok = true;
-        *message = L"修复完成，发现 " + std::to_wstring(v.bad.size()) + L" 个文件异常，已从备份恢复 " + std::to_wstring(restored) + L" 个。备份位于：" + bak.wstring();
+        *message = L"修复完成，发现 " + std::to_wstring(v.bad.size()) + L" 个文件异常，已从备份恢复 " + std::to_wstring(restored) + L" 个。";
+        CleanupBackup(bak, message);
         return;
     }
     Report(ctx, 880, L"校验未通过，正在重新格式化...");
     DWORD fc = FormatToNtfs(d, ctx);
     if (fc != 0) {
-        *message = L"校验未通过且格式化失败（退出码 " + std::to_wstring(fc) + L"），备份位于：" + bak.wstring();
+        *message = L"校验未通过且格式化失败（退出码 " + std::to_wstring(fc) + L"）。";
         ctx.ok = false;
         return;
     }
@@ -497,7 +508,8 @@ static void RepairWorker(ProgressCtx& ctx, DriveInfo d, int option, std::wstring
     for (auto& e : entries) all.push_back(e.second);
     int restored = RestoreFromBackup(drive, bak, all);
     ctx.ok = true;
-    *message = L"U 盘已重新格式化并从备份恢复 " + std::to_wstring(restored) + L" 个文件。备份位于：" + bak.wstring();
+    *message = L"U 盘已重新格式化并从备份恢复 " + std::to_wstring(restored) + L" 个文件。";
+    CleanupBackup(bak, message);
 }
 
 // ---------------------------------------------------------------- UI
@@ -716,16 +728,7 @@ static void ShowSysPrompt(HWND parent, const std::wstring& content, bool fixable
     if (SUCCEEDED(TaskDialogIndirect(&cfg, &btn, nullptr, nullptr)) && fixable && btn == 300 && fix) fix();
 }
 
-static void RunSystemChecks(HWND parent) {
-    if (!LongPathOk())
-        ShowSysPrompt(parent, L"系统未启用长路径支持（LongPathsEnabled）。部分深层目录或长文件名可能无法正常访问。要启用吗？", true, []() { return FixLongPath(); });
-    if (!TimeSyncOk())
-        ShowSysPrompt(parent, L"Windows 时间同步服务（W32Time）未运行。系统时间可能不准确。要修复吗？", true, []() { return FixTimeSync(); });
-    if (!HasPagefile())
-        ShowSysPrompt(parent, L"系统未配置页面文件。内存不足时程序可能异常退出，建议在系统属性中启用页面文件。", false, nullptr);
-    if (!SysDriveOk())
-        ShowSysPrompt(parent, L"系统盘剩余空间不足 10% 或少于 5 GB，可能影响系统更新与程序运行。", false, nullptr);
-}
+#include "syschecks.inc"
 
 // ---------------------------------------------------------------- drive handling
 static void HandleDrive(const DriveInfo& d, HWND parent) {

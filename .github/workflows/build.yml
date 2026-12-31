@@ -85,19 +85,19 @@ jobs:
       - name: Verify installed payload in isolated runner
         shell: pwsh
         run: |
-          $installed = Join-Path $env:RUNNER_TEMP '安装测试 空格/UNSA-Studio/Windows Test Program-WinTP'
+          $installed = Join-Path $env:RUNNER_TEMP '安装测试 空格/UNSA-Studio/Windows Test Program'
           # 模拟旧版安装目录，用于验证迁移
           $oldDir = Join-Path $env:RUNNER_TEMP '安装测试 空格/UNSA-Studio/WinTP'
           New-Item -ItemType Directory -Force -Path $oldDir | Out-Null
           Set-Content -LiteralPath (Join-Path $oldDir 'WinTP.exe') -Value 'legacy-marker'
-          $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="{0}"' -f $installed), '/LANG=chinesesimplified', ('/LOG="{0}"' -f (Join-Path $pwd 'artifacts/installer-paths.txt'))) -Wait -PassThru
+          $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="{0}"' -f $installed), '/LANG=chinesesimplified', '/TASKS=desktopicon,winarp', ('/LOG="{0}"' -f (Join-Path $pwd 'artifacts/installer-paths.txt'))) -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Setup failed with $($proc.ExitCode)" }
           foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinTP.dll','WinARP.exe','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','DLL Code files/System.IO.Compression.dll','System.Private.CoreLib.dll','System.Runtime.dll') {
             if ((Get-FileHash (Join-Path $installed $name)).Hash -ne (Get-FileHash (Join-Path 'artifacts/publish' $name)).Hash) { throw "Installation mismatch: $name" }
           }
           if (!(Test-Path (Join-Path $installed 'WinTP.deps.json'))) { throw 'Missing deps.json' }
           $desktop = [Environment]::GetFolderPath('CommonDesktopDirectory')
-          foreach ($lnk in 'Windows Test Program-WinTP.lnk','Windows Automatic Repair Program-WinARP.lnk') {
+          foreach ($lnk in 'WinTP.lnk','Windows Automatic Repair Program-WinARP.lnk') {
             if (!(Test-Path (Join-Path $desktop $lnk))) { throw "Missing desktop shortcut: $lnk" }
           }
           $rootDlls = @(Get-ChildItem -LiteralPath $installed -Filter *.dll -File)
@@ -117,9 +117,16 @@ jobs:
           if (!(Test-Path $uninst)) { throw 'Missing uninstaller' }
           $up = Start-Process $uninst -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
           if ($up.ExitCode -ne 0) { throw "Uninstall failed with $($up.ExitCode)" }
-          $winarpOut = Join-Path $env:ProgramData 'UNSA-Studio/Windows Automatic Repair Program/WinARP.exe'
-          if (!(Test-Path $winarpOut)) { throw 'WinARP was not preserved outside app directory on uninstall' }
+          if (Test-Path (Join-Path $installed 'WinARP.exe')) { throw 'WinARP remained after uninstall' }
           if (Test-Path (Join-Path $installed 'WinTP.exe')) { throw 'App files remained after uninstall' }
+      - name: Verify WinARP is optional during install
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP '可选测试/UNSA-Studio/Windows Test Program'
+          $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="{0}"' -f $dir), '/LANG=chinesesimplified', '/TASKS=desktopicon', '/LOG="{0}"' -f (Join-Path $pwd 'artifacts/installer-optional.txt')) -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Optional setup failed with $($proc.ExitCode)" }
+          if (Test-Path (Join-Path $dir 'WinTP.exe')) { } else { throw 'WinTP.exe missing in optional install' }
+          if (Test-Path (Join-Path $dir 'WinARP.exe')) { throw 'WinARP should not be installed when option unchecked' }
       - uses: actions/upload-artifact@v4
         with:
           name: WinTP

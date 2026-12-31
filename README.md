@@ -150,19 +150,19 @@ legacy/WinForms/            历史源码，不编译
 
 ### 安装布局与 WinARP
 
-- 默认安装目录：`Program Files\UNSA-Studio\Windows Test Program-WinTP`（全名，不再使用 WinTP 缩写）。
-- 安装程序会创建开始菜单与桌面快捷方式（WinTP 与 WinARP 各一个），并可选桌面图标任务。
+- 默认安装目录：`Program Files\UNSA-Studio\Windows Test Program`（工作室文件夹 + 应用全名，不再带 -WinTP 缩写）。
+- 安装程序创建开始菜单与桌面快捷方式，快捷方式名就叫 `WinTP`。WinARP 改为可选组件，安装时勾选“同时安装 WinARP（Windows 自检修复程序）”才会释放和创建快捷方式。
 - 检测到旧版安装（`UNSA-Studio\WinTP`、`UNSA-Studio\Windows Test Program-WinTP` 或注册表记录的旧位置）时，安装前会把旧目录内容迁移到新目录并清理旧目录。
 - 纯托管程序集统一放入 `DLL Code files` 子目录，`WinTP.deps.json` 中的路径同步改写；原生运行库（coreclr、WinUI 等）保留在根目录。
 - WinTP 默认以最大化窗口启动（普通最大化，带标题栏，不是无边框全屏）。
 - `WinARP.exe`（Windows Automatic Repair Program）随安装包一并释放到应用目录，并在开始菜单/桌面建立快捷方式，安装后注册登录自启计划任务。
-- 卸载时卸载程序会把 `WinARP.exe` 移动到 `C:\ProgramData\UNSA-Studio\Windows Automatic Repair Program\`，并重建指向新位置的计划任务，卸载后仍可独立使用。
+- WinARP 不安装时随主程序一并卸载，不再单独挪到 ProgramData。
 
 WinARP 主要功能：
 
 - 检测系统是否开启 UTF-8 全球语言支持（ACP=65001）；若开启且插入的 U 盘为 FAT32，弹窗提示兼容性问题。
 - 修复选项：仅修复（convert 转 NTFS）/ 校验并修复（备份 + SHA-256 清单 + 转换 + 校验 + 损坏文件回填，全部不符则格式化后回填）/ 深度检查校验并修复（先全盘读取检查，再执行上述流程）。
-- 备份位于 `C:\ProgramData\UNSA-Studio\WinARP\backup\<设备码>-<时间>\`，清单为 `manifest.sha256`。
+- 备份放在系统临时目录 `%TEMP%\WinARP\backup\<设备码>-<时间>\`，校验清单为 `manifest.sha256`；校验与恢复完成后自动删除备份。
 - “记住选择”按设备码（卷 GUID + 序列号）记录，避免同名 U 盘误判。
-- 其他检查：长路径支持、时间同步服务、页面文件、系统盘空间。
+- 其他检查：长路径支持、时间同步服务、页面文件（缺失或过小）、系统盘空间、Defender 防病毒服务、UAC、Windows 防火墙、WLAN 服务、音频服务、打印服务、BITS 服务等常见但普通用户难以处理的问题。
 - 命令行：`--check` 立即检查、`--watch` 常驻监控、`--self-test` 自检。
