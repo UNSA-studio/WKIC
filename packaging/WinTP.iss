@@ -36,7 +36,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 Name: "winarp"; Description: "{cm:WinArpTask}"; GroupDescription: "{cm:AdditionalComponents}"
 [Files]
-Source: "{#Payload}\*"; DestDir: "{app}"; Excludes: "{#Payload}\WinARP.exe"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Payload}\*"; DestDir: "{app}"; Excludes: "WinARP.exe"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Payload}\WinARP.exe"; DestDir: "{app}"; Flags: ignoreversion; Tasks: winarp
 [Icons]
 Name: "{group}\WinTP"; Filename: "{app}\WinTP.exe"; IconFilename: "{app}\WinTP.exe"
