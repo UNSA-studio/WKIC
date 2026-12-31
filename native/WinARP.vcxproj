@@ -54,6 +54,8 @@
     </Link>
     <Manifest>
       <AdditionalManifestFiles>$(ProjectDir)winarp\WinARP.manifest</AdditionalManifestFiles>
+      <EnableUAC>true</EnableUAC>
+      <UACExecutionLevel>RequireAdministrator</UACExecutionLevel>
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
