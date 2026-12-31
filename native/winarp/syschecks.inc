@@ -25,7 +25,7 @@ static bool DefenderDisabled() {
         DWORD need = 0;
         QueryServiceConfigW(svc, nullptr, 0, &need);
         if (need > 0) {
-            SERVICE_QUERY_SERVICE_CONFIG* cfg = (SERVICE_QUERY_SERVICE_CONFIG*)malloc(need);
+            QUERY_SERVICE_CONFIG* cfg = (QUERY_SERVICE_CONFIG*)malloc(need);
             if (cfg && QueryServiceConfigW(svc, cfg, need, &need)) {
                 disabled = cfg->dwStartType == SERVICE_DISABLED;
             }
@@ -114,7 +114,7 @@ static bool BITSDisabled() {
         DWORD need = 0;
         QueryServiceConfigW(svc, nullptr, 0, &need);
         if (need > 0) {
-            SERVICE_QUERY_SERVICE_CONFIG* cfg = (SERVICE_QUERY_SERVICE_CONFIG*)malloc(need);
+            QUERY_SERVICE_CONFIG* cfg = (QUERY_SERVICE_CONFIG*)malloc(need);
             if (cfg && QueryServiceConfigW(svc, cfg, need, &need)) disabled = cfg->dwStartType == SERVICE_DISABLED;
             free(cfg);
         }
