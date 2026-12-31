@@ -34,13 +34,16 @@ function Test-ManagedAssembly([string]$path) {
     } finally { $fs.Dispose() }
 }
 
+$keepRoot = @('hostfxr.dll','hostpolicy.dll','coreclr.dll','clrjit.dll','clrgc.dll','clretwrc.dll','mscordaccore.dll','mscordbi.dll','mscorrc.dll')
 $moved = New-Object 'System.Collections.Generic.List[string]'
 foreach ($f in Get-ChildItem -LiteralPath $root -Filter *.dll -File) {
     if ($f.Name -like 'WinTP*') { continue }
     # System.Private.CoreLib 由 coreclr 在启动阶段直接按根目录解析，必须留在根目录
     if ($f.Name -ieq 'System.Private.CoreLib.dll') { continue }
     if ($f.Name -ieq 'System.Runtime.dll') { continue }
-    if (Test-ManagedAssembly $f.FullName) { $moved.Add($f.Name) }
+    # CLR 宿主与 JIT 由 hostfxr 按自身路径解析，必须留在根目录
+    if ($keepRoot -contains ($f.Name.ToLowerInvariant())) { continue }
+    $moved.Add($f.Name)
 }
 if ($moved.Count -eq 0) { throw 'No managed assemblies found to consolidate' }
 
@@ -65,5 +68,5 @@ if (!$rc.runtimeOptions.configProperties) {
 }
 $rc.runtimeOptions.configProperties | Add-Member -NotePropertyName STARTUP_HOOKS -NotePropertyValue 'WinTP.Hook' -Force
 [IO.File]::WriteAllText($rcPath, ($rc | ConvertTo-Json -Depth 30), (New-Object System.Text.UTF8Encoding($false)))
-Write-Output "Consolidated $($moved.Count) managed assemblies into $subName"
+Write-Output "Consolidated $($moved.Count) DLLs (managed + native) into $subName"
 Write-Output (($moved | Sort-Object) -join ', ')

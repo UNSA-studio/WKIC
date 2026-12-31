@@ -90,20 +90,20 @@ jobs:
           $oldDir = Join-Path $env:RUNNER_TEMP '安装测试 空格/UNSA-Studio/WinTP'
           New-Item -ItemType Directory -Force -Path $oldDir | Out-Null
           Set-Content -LiteralPath (Join-Path $oldDir 'WinTP.exe') -Value 'legacy-marker'
-          $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="{0}"' -f $installed), '/LANG=chinesesimplified', '/TASKS=desktopicon,winarp', ('/LOG="{0}"' -f (Join-Path $pwd 'artifacts/installer-paths.txt'))) -Wait -PassThru
+          $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="{0}"' -f $installed), '/LANG=chinesesimplified', '/TASKS=desktopicon', ('/LOG="{0}"' -f (Join-Path $pwd 'artifacts/installer-paths.txt'))) -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Setup failed with $($proc.ExitCode)" }
           foreach ($name in 'WinTP.exe','WinTP.Bench.dll','WinTP.dll','WinARP.exe','THIRD_PARTY_NOTICES.md','LICENSES/LZ4.txt','LICENSES/DirectX-SDK-Samples.txt','LICENSES/raylib.txt','DLL Code files/System.IO.Compression.dll','System.Private.CoreLib.dll','System.Runtime.dll') {
             if ((Get-FileHash (Join-Path $installed $name)).Hash -ne (Get-FileHash (Join-Path 'artifacts/publish' $name)).Hash) { throw "Installation mismatch: $name" }
           }
           if (!(Test-Path (Join-Path $installed 'WinTP.deps.json'))) { throw 'Missing deps.json' }
           $desktop = [Environment]::GetFolderPath('CommonDesktopDirectory')
-          foreach ($lnk in 'WinTP.lnk','Windows Automatic Repair Program-WinARP.lnk') {
+          foreach ($lnk in 'WinTP.lnk','WinARP.lnk') {
             if (!(Test-Path (Join-Path $desktop $lnk))) { throw "Missing desktop shortcut: $lnk" }
           }
           $rootDlls = @(Get-ChildItem -LiteralPath $installed -Filter *.dll -File)
           $movedDlls = @(Get-ChildItem -LiteralPath (Join-Path $installed 'DLL Code files') -Filter *.dll -File)
           if (Test-Path (Join-Path $installed 'System.IO.Compression.dll')) { throw 'Managed DLLs were not consolidated' }
-          if ($rootDlls.Count -gt 90) { throw "Too many DLLs left in app root ($($rootDlls.Count))" }
+          if ($rootDlls.Count -gt 14) { throw "Too many DLLs left in app root ($($rootDlls.Count))" }
           Write-Output "app root DLLs: $($rootDlls.Count), consolidated DLLs: $($movedDlls.Count)"
           if ($movedDlls.Count -lt 50) { throw "DLL consolidation incomplete ($($movedDlls.Count))" }
           $selfOut = Join-Path $pwd 'artifacts/winarp-selftest.txt'
@@ -119,14 +119,13 @@ jobs:
           if ($up.ExitCode -ne 0) { throw "Uninstall failed with $($up.ExitCode)" }
           if (Test-Path (Join-Path $installed 'WinARP.exe')) { throw 'WinARP remained after uninstall' }
           if (Test-Path (Join-Path $installed 'WinTP.exe')) { throw 'App files remained after uninstall' }
-      - name: Verify WinARP is optional during install
+      - name: Verify WinARP installed by default and auto-starts
         shell: pwsh
         run: |
-          $dir = Join-Path $env:RUNNER_TEMP '可选测试/UNSA-Studio/Windows Test Program'
-          $proc = Start-Process artifacts/installer/WinTP-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="{0}"' -f $dir), '/LANG=chinesesimplified', '/TASKS=desktopicon', '/LOG="{0}"' -f (Join-Path $pwd 'artifacts/installer-optional.txt')) -Wait -PassThru
-          if ($proc.ExitCode -ne 0) { throw "Optional setup failed with $($proc.ExitCode)" }
-          if (Test-Path (Join-Path $dir 'WinTP.exe')) { } else { throw 'WinTP.exe missing in optional install' }
-          if (Test-Path (Join-Path $dir 'WinARP.exe')) { throw 'WinARP should not be installed when option unchecked' }
+          $task = Get-ScheduledTask -TaskName 'UNSA-Studio WinARP' -ErrorAction SilentlyContinue
+          if (!$task) { throw 'WinARP scheduled task was not created' }
+          if ($task.Triggers[0].CimClass.CimClassName -ne 'MSFT_TaskLogonTrigger') { throw 'WinARP task is not logon-triggered' }
+          Write-Output "WinARP task: $($task.TaskName) state=$($task.State)"
       - uses: actions/upload-artifact@v4
         with:
           name: WinTP

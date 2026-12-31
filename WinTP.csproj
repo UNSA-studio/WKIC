@@ -50,7 +50,7 @@
   <ItemGroup>
     <Compile Include="Program.cs;App.cs;MainWindow.cs;Benchmarks\**\*.cs;Core\**\*.cs;Controls\**\*.cs;Services\**\*.cs" />
     <Compile Include="src\DeviceInfo.cs;src\KeyboardLayout.cs;src\NativeMethods.cs" />
-    <Content Include="assets\app.ico;assets\app_256.png;Theme.xaml" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="assets\app.ico;assets\app_256.png;assets\winarp.ico;assets\winarp_256.png;Theme.xaml" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="native\bin\$(Platform)\$(Configuration)\WinTP.Bench.dll" Link="WinTP.Bench.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

@@ -34,19 +34,17 @@ Name: "chinesesimplified"; MessagesFile: "Languages\ChineseSimplified.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
-Name: "winarp"; Description: "{cm:WinArpTask}"; GroupDescription: "{cm:AdditionalComponents}"
 [Files]
-Source: "{#Payload}\*"; DestDir: "{app}"; Excludes: "WinARP.exe"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#Payload}\WinARP.exe"; DestDir: "{app}"; Flags: ignoreversion; Tasks: winarp
+Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
 Name: "{group}\WinTP"; Filename: "{app}\WinTP.exe"; IconFilename: "{app}\WinTP.exe"
-Name: "{group}\Windows Automatic Repair Program-WinARP"; Filename: "{app}\WinARP.exe"; IconFilename: "{app}\WinARP.exe"; Tasks: winarp
+Name: "{group}\WinARP"; Filename: "{app}\WinARP.exe"; IconFilename: "{app}\WinARP.exe"
 Name: "{group}\Uninstall Windows Test Program"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\WinTP"; Filename: "{app}\WinTP.exe"; IconFilename: "{app}\WinTP.exe"; Tasks: desktopicon
-Name: "{autodesktop}\Windows Automatic Repair Program-WinARP"; Filename: "{app}\WinARP.exe"; IconFilename: "{app}\WinARP.exe"; Tasks: desktopicon winarp
+Name: "{autodesktop}\WinARP"; Filename: "{app}\WinARP.exe"; IconFilename: "{app}\WinARP.exe"; Tasks: desktopicon
 [Run]
-Filename: "{sys}\schtasks.exe"; Parameters: "/Create /TN ""UNSA-Studio WinARP"" /TR ""\""{app}\WinARP.exe\"" --watch"" /SC ONLOGON /RL HIGHEST /F"; Flags: runhidden; Tasks: winarp
-Filename: "{app}\WinARP.exe"; Parameters: "--check"; Flags: nowait postinstall skipifsilent; Tasks: winarp
+Filename: "{sys}\schtasks.exe"; Parameters: "/Create /TN ""UNSA-Studio WinARP"" /TR ""\""{app}\WinARP.exe\"" --watch"" /SC ONLOGON /RL HIGHEST /F"; Flags: runhidden
+Filename: "{app}\WinARP.exe"; Parameters: "--check"; Flags: nowait postinstall skipifsilent
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
 [Messages]
@@ -56,10 +54,6 @@ chinesesimplified.WelcomeLabel2=本安装程序包含 .NET 和 Windows App SDK �
 [CustomMessages]
 english.SelectParent=Select a parent folder for UNSA-Studio / Windows Test Program. You may also type a complete destination.
 chinesesimplified.SelectParent=请选择安装父目录，将自动补齐 UNSA-Studio / Windows Test Program；也可手动输入完整路径。
-english.WinArpTask=Also install WinARP (Windows Automatic Repair Program)
-chinesesimplified.WinArpTask=同时安装 WinARP（Windows 自检修复程序）
-english.AdditionalComponents=Additional components
-chinesesimplified.AdditionalComponents=附加组件
 english.MigrateBody=An older installation was found at:%n%n%1%n%nIt will be moved to:%n%n%2
 chinesesimplified.MigrateBody=检测到旧版本安装：%n%n%1%n%n将迁移到新目录：%n%n%2
 
